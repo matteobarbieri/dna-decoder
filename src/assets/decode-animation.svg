@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="128" height="128" shape-rendering="crispEdges">
+  <!--
+    Placeholder decode spinner: a ring of eight pixel blocks that light up in turn,
+    clockwise, one step every 125ms. One viewBox unit is one theme pixel (4px) at the
+    default animation size of 128px. Colours are copied from the palette in
+    src/styles/theme.css, because an img element can't read CSS variables: ink #2d2440,
+    lavender #e4dafb, pink #ffd6e0, pink-deep #eba3b8. Animated with CSS only, no script.
+    (No double hyphens in this comment: XML forbids them, and the image would not load.)
+  -->
+  <style>
+    .cell {
+      fill: #e4dafb;
+      animation: chase 1000ms step-end infinite;
+    }
+    /* Lit (pink-deep) for one step, then a pink trail for one step, then back to lavender. */
+    @keyframes chase {
+      0% { fill: #eba3b8; }
+      12.5% { fill: #ffd6e0; }
+      25%, 100% { fill: #e4dafb; }
+    }
+    /* Negative delays start every block mid-cycle, so the ring is already turning. */
+    .c0 { animation-delay: 0ms; }
+    .c1 { animation-delay: -875ms; }
+    .c2 { animation-delay: -750ms; }
+    .c3 { animation-delay: -625ms; }
+    .c4 { animation-delay: -500ms; }
+    .c5 { animation-delay: -375ms; }
+    .c6 { animation-delay: -250ms; }
+    .c7 { animation-delay: -125ms; }
+  </style>
+  <!-- Block outlines, notched at the corners like the theme's stepped borders. -->
+  <path fill="#2d2440"
+        d="M3 2h6v1h-6zM3 9h6v1h-6zM2 3h1v6h-1zM9 3h1v6h-1z
+           M13 2h6v1h-6zM13 9h6v1h-6zM12 3h1v6h-1zM19 3h1v6h-1z
+           M23 2h6v1h-6zM23 9h6v1h-6zM22 3h1v6h-1zM29 3h1v6h-1z
+           M23 12h6v1h-6zM23 19h6v1h-6zM22 13h1v6h-1zM29 13h1v6h-1z
+           M23 22h6v1h-6zM23 29h6v1h-6zM22 23h1v6h-1zM29 23h1v6h-1z
+           M13 22h6v1h-6zM13 29h6v1h-6zM12 23h1v6h-1zM19 23h1v6h-1z
+           M3 22h6v1h-6zM3 29h6v1h-6zM2 23h1v6h-1zM9 23h1v6h-1z
+           M3 12h6v1h-6zM3 19h6v1h-6zM2 13h1v6h-1zM9 13h1v6h-1z"/>
+  <rect class="cell c0" x="3" y="3" width="6" height="6"/>
+  <rect class="cell c1" x="13" y="3" width="6" height="6"/>
+  <rect class="cell c2" x="23" y="3" width="6" height="6"/>
+  <rect class="cell c3" x="23" y="13" width="6" height="6"/>
+  <rect class="cell c4" x="23" y="23" width="6" height="6"/>
+  <rect class="cell c5" x="13" y="23" width="6" height="6"/>
+  <rect class="cell c6" x="3" y="23" width="6" height="6"/>
+  <rect class="cell c7" x="3" y="13" width="6" height="6"/>
+</svg>

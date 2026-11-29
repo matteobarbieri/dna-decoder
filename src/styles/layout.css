@@ -1,0 +1,97 @@
+/*
+ * Workspace layout, shared by both pages. Source order equals the phone order, so the
+ * narrow layout is a plain single column and only the wide layout places things.
+ *
+ *   narrow (< 720px):  input pane (label, #input, #action, #error) / #middle / output pane
+ *   wide  (>= 720px):  input pane | #middle | output pane
+ */
+
+:root {
+  /* Size of the decode animation (WP-009). Change this if the final gif needs it. */
+  --anim-size: 128px;
+  /* Room either side of the animation inside the middle column. */
+  --middle-padding: 16px;
+  /* The middle column is sized from the animation, so it fits whether shown or not. */
+  --middle-width: calc(var(--anim-size) + 2 * var(--middle-padding));
+  --workspace-gap: 16px;
+  --pane-gap: 8px;
+}
+
+/* Narrow screens first: one column, in source order. */
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--workspace-gap);
+}
+
+.pane {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pane-gap);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The button sits directly under the input at its natural width. */
+.pane button {
+  align-self: flex-start;
+}
+
+/* #error never gets a display value here, so its `hidden` attribute keeps hiding it. */
+#error {
+  margin: 0;
+}
+
+.pane textarea {
+  display: block;
+  width: 100%;
+  min-height: 30vh;
+  margin: 0;
+  /* 16px or more stops iOS Safari zooming in when the box is focused. */
+  font-size: max(16px, 1rem);
+  resize: vertical;
+  /* One continuous DNA string must wrap instead of widening the page. */
+  overflow-wrap: anywhere;
+}
+
+/*
+ * The middle area. Empty, it has no height on narrow screens, so an idle page shows
+ * input, button and output with nothing in between.
+ */
+#middle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+}
+
+/*
+ * The decode animation, added to #middle by src/ui/decode-animation.ts while a reveal
+ * runs. `contain` keeps a non-square gif's proportions inside the square, and `pixelated`
+ * scales a pixel-art gif without blurring it.
+ */
+.decode-animation {
+  display: block;
+  width: var(--anim-size);
+  height: var(--anim-size);
+  max-width: 100%;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
+/* Wide screens: three columns, with a middle column that never changes width. */
+@media (min-width: 720px) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr) var(--middle-width) minmax(0, 1fr);
+    /* Panes keep their own height, so the two text boxes line up at the top. */
+    align-items: start;
+  }
+
+  #middle {
+    align-self: stretch;
+  }
+
+  .pane textarea {
+    min-height: 50vh;
+  }
+}

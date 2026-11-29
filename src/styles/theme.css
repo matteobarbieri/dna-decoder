@@ -1,0 +1,270 @@
+/*
+ * The pastel pixel-art look, shared by both pages (WP-008): palette, fonts, stepped
+ * borders, the button, nav and error looks, and the idle arrow in the middle area
+ * (WP-009). Placement and sizing stay in layout.css. The @font-face rules are in fonts.css.
+ *
+ * Contrast (WCAG, text on its background): ink on cream 13.8:1, on paper 14.4:1, on baby
+ * blue 11.5:1, on mint 12.0:1, on butter 12.8:1, on pink 11.1:1, on lavender 10.9:1.
+ * Placeholder 6.8:1. Disabled button text 4.6:1. Focus outline on cream 5.3:1.
+ */
+
+:root {
+  /* Palette: light pastels on cream, with dark ink for text. */
+  --cream: #fff8e7;
+  --paper: #fffdf8;
+  --pink: #ffd6e0;
+  --pink-deep: #eba3b8;
+  --mint: #c9f2dc;
+  --lavender: #e4dafb;
+  --butter: #fff1a6;
+  --baby-blue: #cde8ff;
+  --ink: #2d2440;
+  --ink-soft: #5e5670;
+  --focus: #3b5bdb;
+
+  /* Disabled controls: greyed out and flat. */
+  --muted-bg: #ebe7ef;
+  --muted-ink: #6b647a;
+  --muted-edge: #a7a0b5;
+
+  /*
+   * Font stacks. Both end in system monospace fonts, so a glyph a pixel font lacks
+   * (neither has ‡ or ‰) falls back to a real glyph instead of an empty box.
+   */
+  --font-pixel: 'Press Start 2P', ui-monospace, Menlo, Consolas, monospace;
+  --font-readable: 'VT323', ui-monospace, Menlo, Consolas, monospace;
+
+  /* Press Start 2P is drawn on an 8 × 8 grid, so it stays crisp at multiples of 8px. */
+  --pixel-text: 16px;
+  --pixel-text-large: 24px;
+  /*
+   * VT323 is small for its size (x-height 0.4em): 22px reads like ordinary 16px text.
+   * Text areas must stay at 16px or more, or iOS Safari zooms in on focus.
+   */
+  --readable-text: 22px;
+
+  /* One pixel of the pixel-art grid: the border thickness and the size of each step. */
+  --px: 4px;
+}
+
+body {
+  background-color: var(--cream);
+  color: var(--ink);
+  font-family: var(--font-readable);
+  font-size: var(--readable-text);
+  line-height: 1.25;
+}
+
+/* ---- Headings and labels: the pixel font ---- */
+
+.site-name,
+h1,
+label {
+  font-family: var(--font-pixel);
+  line-height: 1.25;
+}
+
+header {
+  padding-block: calc(var(--px) * 6) calc(var(--px) * 2);
+}
+
+.site-name {
+  margin: 0 0 calc(var(--px) * 5);
+  font-size: var(--pixel-text-large);
+  /* One font pixel (24px / 8) down and right: a pixel-art drop shadow. */
+  text-shadow: 3px 3px 0 var(--pink-deep);
+}
+
+h1 {
+  margin-block: calc(var(--px) * 6) calc(var(--px) * 4);
+  font-size: var(--pixel-text-large);
+}
+
+label {
+  font-size: var(--pixel-text);
+}
+
+/*
+ * ---- Stepped borders ----
+ * Four solid shadows, one per side, draw a border one "pixel" (--px) thick whose corners
+ * are notched, so the box looks drawn on a pixel grid. No border-radius anywhere.
+ * Elements set --edge (border colour), --lip (an extra shadow below, for raised
+ * controls) and --bevel (inset highlights) to vary it.
+ *
+ * The shadows sit outside the box, so they don't take up layout space: the vertical
+ * margins below make room for them in the pane's column, and sideways they reach into
+ * the page padding (at least 12px, see base.css). Shadows never cause scrolling.
+ */
+.pane textarea,
+button,
+nav a,
+#error {
+  --edge: var(--ink);
+  --lip: 0 0 0 0 transparent;
+  --bevel: inset 0 0 0 0 transparent;
+  border: 0;
+  box-shadow:
+    0 calc(-1 * var(--px)) 0 0 var(--edge),
+    0 var(--px) 0 0 var(--edge),
+    calc(-1 * var(--px)) 0 0 0 var(--edge),
+    var(--px) 0 0 0 var(--edge),
+    var(--lip),
+    var(--bevel);
+}
+
+/* Keyboard focus: a clear outline just outside the stepped border. */
+.pane textarea:focus-visible,
+button:focus-visible,
+nav a:focus-visible {
+  outline: var(--px) solid var(--focus);
+  outline-offset: var(--px);
+}
+
+/* ---- Text areas: the readable font ---- */
+
+.pane textarea {
+  margin-block: var(--px);
+  padding: calc(var(--px) * 3);
+  background-color: var(--paper);
+  color: var(--ink);
+  /* font-family, not the `font` shorthand, which would also reset the font size. */
+  font-family: var(--font-readable);
+  font-size: max(16px, var(--readable-text));
+  line-height: 1.2;
+}
+
+.pane textarea::placeholder {
+  color: var(--ink-soft);
+  opacity: 1;
+}
+
+/* The result box is tinted, so it reads as output rather than somewhere to type. */
+.pane textarea[readonly] {
+  background-color: var(--baby-blue);
+}
+
+/* ---- Buttons ---- */
+
+button {
+  /*
+   * A raised key: a thicker bottom edge and a light/shade bevel. The shade is --ink at
+   * 15% (rgb(45 36 64)); keep the two in step if the ink colour changes.
+   */
+  --lip: 0 calc(2 * var(--px)) 0 0 var(--edge);
+  --bevel:
+    inset calc(-1 * var(--px)) calc(-1 * var(--px)) 0 0 rgb(45 36 64 / 0.15),
+    inset var(--px) var(--px) 0 0 rgb(255 255 255 / 0.65);
+  /* Room for the border above, and for the border and lip below. */
+  margin-block: var(--px) calc(2 * var(--px));
+  padding: calc(var(--px) * 3) calc(var(--px) * 4);
+  background-color: var(--mint);
+  color: var(--ink);
+  font-family: var(--font-pixel);
+  font-size: var(--pixel-text);
+  line-height: 1;
+  cursor: pointer;
+}
+
+button:not(:disabled):hover {
+  background-color: var(--butter);
+}
+
+/* Pressed: the key moves down by its lip, so the bottom edge stays where it was. */
+button:not(:disabled):active {
+  --lip: 0 0 0 0 transparent;
+  --bevel:
+    inset var(--px) var(--px) 0 0 rgb(45 36 64 / 0.15);
+  background-color: var(--butter);
+  transform: translateY(var(--px));
+}
+
+/* Disabled (e.g. while a decode reveal runs): grey, flat and sunk in. */
+button:disabled {
+  --edge: var(--muted-edge);
+  --lip: 0 0 0 0 transparent;
+  --bevel: inset 0 0 0 0 transparent;
+  background-color: var(--muted-bg);
+  color: var(--muted-ink);
+  cursor: not-allowed;
+  transform: translateY(var(--px));
+}
+
+/* ---- Nav: pixel tabs ---- */
+
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  /* Room between tabs for both tabs' borders. */
+  gap: calc(var(--px) * 4);
+}
+
+nav a {
+  padding: calc(var(--px) * 3) calc(var(--px) * 4);
+  background-color: var(--lavender);
+  color: var(--ink);
+  font-family: var(--font-pixel);
+  font-size: var(--pixel-text);
+  line-height: 1;
+  text-decoration: none;
+}
+
+nav a:hover {
+  background-color: var(--baby-blue);
+}
+
+/* The current page's tab: pink and raised, so it stands out by shape as well as colour. */
+nav a[aria-current='page'] {
+  --lip: 0 calc(2 * var(--px)) 0 0 var(--edge);
+  background-color: var(--pink);
+}
+
+/* ---- Errors: a soft pastel note, not an alarm ---- */
+
+#error {
+  --edge: var(--pink-deep);
+  margin-block: var(--px);
+  padding: calc(var(--px) * 2) calc(var(--px) * 3);
+  background-color: var(--pink);
+  color: var(--ink);
+  font-family: var(--font-readable);
+  font-size: var(--readable-text);
+  line-height: 1.2;
+}
+
+/*
+ * ---- Idle arrow in the middle area (desktop only) ----
+ * A pixel-art arrow from the input box to the output box, drawn on an empty #middle by
+ * four solid background rectangles (the shaft and the three steps of the head) on a
+ * 7 × 5 grid of 8px pixels:
+ *
+ *   . . . . # . .
+ *   . . . . # # .
+ *   # # # # # # #
+ *   . . . . # # .
+ *   . . . . # . .
+ *
+ * `:empty` stops matching as soon as the decode animation's <img> is added, so the arrow
+ * gives way to the animation and comes back when the animation is removed. Below the
+ * breakpoint the idle middle area stays empty and takes no height (see layout.css).
+ */
+@media (min-width: 720px) {
+  #middle:empty::before {
+    --arrow-px: calc(2 * var(--px));
+    --arrow-fill: linear-gradient(var(--ink-soft) 0 0);
+    content: '';
+    width: calc(7 * var(--arrow-px));
+    height: calc(5 * var(--arrow-px));
+    background:
+      /* shaft: columns 1-4 of row 3 */
+      var(--arrow-fill) 0 calc(2 * var(--arrow-px)) / calc(4 * var(--arrow-px)) var(--arrow-px),
+      /* head: column 5, rows 1-5 */
+      var(--arrow-fill) calc(4 * var(--arrow-px)) 0 / var(--arrow-px) calc(5 * var(--arrow-px)),
+      /* head: column 6, rows 2-4 */
+      var(--arrow-fill) calc(5 * var(--arrow-px)) var(--arrow-px) / var(--arrow-px) calc(3 * var(--arrow-px)),
+      /* head: column 7, row 3 (the tip) */
+      var(--arrow-fill) calc(6 * var(--arrow-px)) calc(2 * var(--arrow-px)) / var(--arrow-px) var(--arrow-px);
+    background-repeat: no-repeat;
+    /* One --px down and right in pink, like the site name's drop shadow. */
+    filter: drop-shadow(var(--px) var(--px) 0 var(--pink-deep));
+  }
+}

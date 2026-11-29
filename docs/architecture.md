@@ -10,8 +10,11 @@
 - **Build:** Vite, configured as a multi-page app (two HTML entry points, `appType: 'mpa'`).
   No UI framework: plain DOM APIs.
 - **Tests:** Vitest. The default environment is `node`. DOM tests opt in per file with a
-  `// @vitest-environment jsdom` comment (jsdom is added by WP-004).
+  `// @vitest-environment jsdom` comment (jsdom 31, a devDependency added by WP-004).
 - **Fonts:** self-hosted through `@fontsource/*` npm packages (added by WP-008). No CDN.
+  `@fontsource/press-start-2p` 5.3 (headings, nav, labels, buttons) and `@fontsource/vt323`
+  5.3 (text areas and running text such as `#error`), both in `dependencies` (the only
+  runtime dependencies). See "Fonts and theme" below.
 - **Package manager:** npm. `package-lock.json` is committed and CI uses `npm ci`.
 - **Hosting:** GitHub Pages, deployed by a GitHub Actions workflow on every push to `main`.
 - **Lint / format:** none in v1. `tsc --noEmit` in strict mode is the static gate.
@@ -35,9 +38,9 @@ README.md                     what it is, live URL, commands                    
 src/
   entry-encode.ts             page entry: imports styles, calls mountEncodePage       [001]
   entry-decode.ts             page entry: imports styles, calls mountDecodePage       [001]
-  site.test.ts                static checks on both HTML files (nav, shared IDs)      [001]
+  site.test.ts                static checks on both HTML files (nav, IDs, wrappers)   [001]
   codec/                      PURE: no DOM, no user-facing wording
-    windows1252.ts            byte <-> character table, supported set                 [003]
+    windows1252.ts            charToByte / byteToChar, SUPPORTED_CHARS (220)          [003]
     codec.ts                  encode() / decode()                                     [003]
     codec.test.ts                                                                     [003]
   ui/                         DOM-facing helpers shared by both pages
@@ -51,11 +54,13 @@ src/
     encode.test.ts, decode.test.ts   jsdom wiring tests against the real HTML         [004/005]
   test/
     load-page.ts              test helper: load an HTML file into the jsdom document  [004]
+    fake-clock.ts             test helper: fake now/schedule to drive the reveal      [006]
   styles/
     index.css                 imports the files below, in order                       [007]
     base.css                  reset, box-sizing, page container                       [007]
     layout.css                grid, phone stacking, middle-area size                  [007]
-    theme.css                 palette, fonts, pixel borders, button and nav look      [008]
+    fonts.css                 @font-face rules (latin + latin-ext, unicode-range)     [008]
+    theme.css                 palette, font stacks, pixel borders, button/nav look    [008]
   assets/
     decode-animation.svg      placeholder spinner — the gif swap target               [009]
 ```
@@ -94,8 +99,12 @@ stacking order, so the phone layout needs no reordering:
 The `.pane` wrappers are the grid items. Anything added under a box goes **inside** its
 pane, never directly into `.workspace`.
 
-`src/site.test.ts` asserts that both HTML files contain every shared ID. When the shared
-structure changes, change **both** files in the same package. Extras that attach to a box
+`src/site.test.ts` asserts that both HTML files contain every shared ID exactly once, in
+the source order above, and that each sits in its wrapper (`main > div.workspace >
+section.pane.pane-input` for `#input`, `#action` and `#error`; `main > div.workspace` for
+`#middle`; `… > section.pane.pane-output` for `#output`). It reads the markup with a small
+tag walker, not a real HTML parser. When the shared structure changes, change **both**
+files and the expected paths in that test in the same package. Extras that attach to a box
 (the Copy button and counters in Phase 5) are inserted by a TS helper into the box's
 `.pane` instead, so both pages get them from one place without duplicating markup.
 
@@ -103,9 +112,12 @@ structure changes, change **both** files in the same package. Extras that attach
 - Nav links are **relative** so they work under any base path. Encode page: `./` and
   `decode/`. Decode page: `../` and `./`. Never write root-absolute hrefs such as
   `/decode/` in markup: they break on a GitHub project page.
-- Script and stylesheet references in HTML use Vite's root-absolute form
+- Script references in HTML use Vite's root-absolute form
   (`<script type="module" src="/src/entry-encode.ts">`). Vite rewrites these with the base
   at build time.
+- Stylesheets are **not** linked from HTML. Each `entry-*.ts` does
+  `import './styles/index.css'`, and Vite injects the hashed `<link>` into the built pages.
+  In dev the CSS arrives via JS, so a brief unstyled flash on load is expected and harmless.
 - `appType: 'mpa'` stops the dev server from silently serving the Encode page for unknown
   paths.
 
@@ -134,7 +146,9 @@ Codec rules:
   character is unsupported, no DNA is returned.
 - `chars` and `groups` are **distinct, in first-seen order**. `chars` entries are whole
   Unicode code points (iterate with `for…of` / `Array.from`), so an emoji is one entry,
-  never half a surrogate pair. `groups` are uppercase 4-letter groups.
+  never half a surrogate pair. `groups` are uppercase 4-letter groups. `invalid-letters`
+  entries are uppercased (`x` → `X`), except a character whose uppercase is several letters
+  (`ß` → `SS`), which is reported as typed.
 - `encode` NFC-normalises its input first, so a decomposed `e` + combining accent encodes
   as `è`. Output is one continuous uppercase string.
 - `decode` removes all whitespace (`/\s/`) and uppercases before checking. Checks run in
@@ -173,9 +187,18 @@ Fixed. See "The encoding rule" in `docs/product.md`. Never change the mapping or
 - **Time-based, not tick-based.** Each frame computes how many characters should be
   visible from the elapsed time, so the cap holds for any length. Long messages show
   several characters per frame.
+- Character `k` of `n` appears at `k / n` of the duration (`visibleCount` floors), so the
+  last character appears exactly when the reveal ends, and `onDone` fires on that frame.
+  Characters are counted by code point (`Array.from`).
+- `startReveal({ text, onUpdate, onDone, now?, schedule? })` returns `{ cancel() }`. The
+  first frame is scheduled, never run synchronously. `onUpdate` is called only when the
+  visible prefix grows (never with `''`), so the caller clears the output itself.
 - The clock and scheduler are injectable (`now`, `schedule`; the defaults are
-  `performance.now` and `requestAnimationFrame`). Tests drive the reveal with a fake clock.
-  `mountDecodePage(doc, options?)` passes them through.
+  `performance.now` and `requestAnimationFrame`, wrapped so they are only looked up when
+  called). Tests drive the reveal with `createFakeClock()` from `src/test/fake-clock.ts`.
+  `mountDecodePage(doc, options?)` passes them through (`DecodePageOptions` =
+  `RevealTiming`).
+- A blank input decodes to `''`: `#output` is cleared and no reveal starts.
 - While a reveal runs: `#output` is cleared and then filled progressively, `#action` is
   `disabled`, `#output` has `aria-busy="true"`, and the animation is shown in `#middle`.
   When it finishes, all of these are reverted.
@@ -185,33 +208,110 @@ Fixed. See "The encoding rule" in `docs/product.md`. Never change the mapping or
 - The animation is `src/assets/decode-animation.svg`, a pixel-style placeholder spinner
   that animates itself (CSS or SMIL inside the SVG, no script). It is referenced in
   **exactly one line**: the import at the top of `src/ui/decode-animation.ts`.
-- It renders as an `<img alt="Decoding…">` inside `#middle`. The CSS variable `--anim-size`
-  in `src/styles/layout.css` sizes it (default `128px`), with `object-fit: contain` and
-  `image-rendering: pixelated` so a pixel-art gif scales crisply.
+- It renders as an `<img class="decode-animation" alt="Decoding…">` inside `#middle`,
+  added by `showDecodeAnimation(middle)` and removed by `hideDecodeAnimation(middle)` (both
+  in `src/ui/decode-animation.ts`; show does nothing if it is already there). The alt text
+  lives in that module next to the asset, not in `messages.ts`, which holds error wording.
+  `mountDecodePage` calls show next to disabling `#action`, and hide in the reveal's
+  `onDone`. Invalid or blank input never shows it, and the Encode page never imports it.
+- The CSS variable `--anim-size` in `src/styles/layout.css` sizes it (default `128px`),
+  with `object-fit: contain` and `image-rendering: pixelated` so a pixel-art gif scales
+  crisply. `max-width: 100%` stops it overflowing a very narrow screen.
+- The placeholder SVG is a 32 × 32 `viewBox` (one unit = 4px at the default size, the
+  theme's `--px`) with `shape-rendering="crispEdges"`: a ring of eight notched pixel blocks
+  lit in turn by CSS keyframes (`step-end`, 125 ms per step). Its colours are hex values
+  copied from `theme.css`, because an `<img>` can't read CSS variables. It is XML, so a
+  comment inside it must not contain a double hyphen, or the image fails to load.
+- `decode.test.ts` checks that exactly one `img.decode-animation` sits in `#middle` during
+  a reveal and none before or after, and only that its `src` is non-empty, so the tests
+  pass with either the SVG or a gif.
+- Build output: Vite inlines assets under 4 KB into the JS as a data URL (the placeholder
+  SVG, and the throwaway gif in the rehearsal). Bigger files are emitted as
+  `dist/assets/decode-animation-<hash>.gif` and referenced with the base path prepended
+  (checked with `BASE_PATH=/dna-decoder/ npx vite build --assetsInlineLimit 0`). Both
+  work under GitHub Pages.
 
-**To swap in the final gif:**
+**To swap in the final gif** (rehearsed in WP-009 with a throwaway 1 × 1 gif; the steps
+worked as written):
 
 1. Add the gif as `src/assets/decode-animation.gif` and delete
    `src/assets/decode-animation.svg`.
 2. In `src/ui/decode-animation.ts`, change the import line from `decode-animation.svg` to
-   `decode-animation.gif`.
+   `decode-animation.gif`. Nothing else references the file (check with
+   `grep -rnE "decode-animation\.(svg|gif)" src --include='*.ts'`).
 3. Run `npm test && npm run build`, then decode something in `npm run dev` to see it.
 
 Optional: if the gif is not roughly square or not about 96–128 px, adjust `--anim-size` in
-`src/styles/layout.css`. WP-009 rehearses this procedure with a throwaway gif and corrects
-this section if anything differs.
+`src/styles/layout.css`.
+
+## Fonts and theme
+
+- `src/styles/index.css` imports, in order: `base.css`, `layout.css`, `fonts.css`,
+  `theme.css`.
+- **Fonts (`fonts.css`).** The `@font-face` rules are written by hand and point at the
+  packages' woff2 files (`url('@fontsource/vt323/files/…woff2')`; Vite resolves the bare
+  specifier and emits hashed files under `<base>assets/`). Only the latin and latin-ext
+  subsets, woff2 only. They are not imported from `@fontsource/*/latin.css`, because those
+  per-subset files have no `unicode-range`, so importing both subsets would make every page
+  fetch both files. The ranges come from each package's `unicode.json`. latin-ext is
+  declared after latin so it is tried first where ranges overlap (VT323's † is only in
+  latin-ext).
+- **Glyph coverage.** VT323 and Press Start 2P both cover every supported character except
+  `‡` (U+2021) and `‰` (U+2030). Both font stacks end in
+  `ui-monospace, Menlo, Consolas, monospace`, so those two are drawn by the system
+  monospace font (Menlo in Chrome on macOS). Checked with fontTools against the woff2 files
+  and with Chrome's `CSS.getPlatformFontsForNode` (WP-008).
+- **Theme (`theme.css`).** Palette, font stacks and sizes are `:root` custom properties
+  (`--cream`, `--pink`, `--mint`, `--lavender`, `--butter`, `--baby-blue`, `--ink`, …;
+  `--font-pixel`, `--font-readable`; `--px` = 4px, one "pixel" of the grid). Press Start 2P
+  is drawn on an 8 × 8 grid, so keep it at multiples of 8px (16px, 24px). VT323 runs small,
+  so text areas and `#error` use 22px.
+- **Stepped borders.** No CSS `border`: one shared rule gives `.pane textarea`, `button`,
+  `nav a` and `#error` four solid `box-shadow`s (one per side, `--px` thick), which leaves
+  the corners notched. Per element or state, set `--edge` (colour), `--lip` (an extra
+  shadow under raised controls) and `--bevel` (inset highlights). The shadows take no
+  layout space, so ringed elements get `margin-block` to clear them; sideways they reach
+  4px into the page padding. Adding a new bordered control (e.g. the Copy button) means
+  adding it to that selector list, or it is just a `button` and gets the look for free.
+- **States.** Focus: `outline: var(--px) solid var(--focus)` with a `--px` offset on
+  `:focus-visible`. Buttons: hover → butter; `:active` → shifts down by `--px` and loses
+  its lip; `:disabled` → grey, grey edge, flat, sunk by `--px`, `cursor: not-allowed`.
+  Nav: the `aria-current="page"` tab is pink and raised (has a lip).
+- **Idle arrow (WP-009).** At desktop widths (the 720px breakpoint, in `theme.css`),
+  `#middle:empty::before` draws a pixel arrow pointing from input to output: four solid
+  `linear-gradient` rectangles on a 7 × 5 grid of 8px pixels, in `--ink-soft` with a
+  `--px` pink drop shadow (`filter: drop-shadow`). `:empty` stops matching when the
+  animation `<img>` is added, so the arrow gives way to the animation with no JS. Both
+  pages show it. Below the breakpoint the idle `#middle` stays empty and has no height.
+  `#middle` in both HTML files must stay `<div id="middle"></div>` with no whitespace
+  inside, or `:empty` never matches.
 
 ## Deploy
 
 - `vite.config.ts` sets `base` from the `BASE_PATH` environment variable, defaulting to `/`.
   Local dev therefore runs at `/`, and the production build gets the project-page prefix.
-- `.github/workflows/deploy.yml` (WP-002) runs on push to `main` and on manual dispatch:
-  checkout → setup-node (version from `.nvmrc`, npm cache) → `npm ci` → `npm test` →
-  `npm run build` with `BASE_PATH=/<repo-name>/` (taken from the repository name, so
-  renaming the repo needs no code change) → upload `dist/` → `actions/deploy-pages`.
+- `.github/workflows/deploy.yml` (WP-002), workflow `Deploy`, runs on push to `main` and
+  on manual dispatch (`workflow_dispatch`). Two jobs:
+  - `build`: checkout → setup-node (version from `.nvmrc`, npm cache) → `npm ci` →
+    `npm test` → `npm run build` (which typechecks first) with
+    `BASE_PATH=/${{ github.event.repository.name }}/` (taken from the repository name, so
+    renaming the repo needs no code change) → `actions/configure-pages` →
+    `actions/upload-pages-artifact` with `dist/`.
+  - `deploy`: `needs: build`, in the `github-pages` environment →
+    `actions/deploy-pages`. A failing test or typecheck therefore never deploys.
+  - Permissions `contents: read, pages: write, id-token: write`. Concurrency group `pages`
+    with `cancel-in-progress: false`, so a newer push queues behind a running deploy
+    instead of cancelling it.
+  - Action majors (current as of WP-002, Nov 2026): `checkout@v7`, `setup-node@v7`,
+    `configure-pages@v6`, `upload-pages-artifact@v5`, `deploy-pages@v5`.
+  - A manual dispatch from any branch other than `main` fails at `deploy`, because the
+    `github-pages` environment's branch rule only allows `main`. That is expected and is
+    not a bug.
 - **One-time human setup:** create the GitHub repository, push `main`, then set
   Settings → Pages → Source to **GitHub Actions**. Agents never create repos or push.
-- **Live URL:** `https://<user>.github.io/<repo>/` (WP-002 records the real one here).
+  This is done for `matteobarbieri/dna-decoder`.
+- **Live URL:** https://matteobarbieri.github.io/dna-decoder/ (so `BASE_PATH` is
+  `/dna-decoder/` in CI).
 - **Check the production base path locally:**
   `BASE_PATH=/dna-decoder/ npm run build && BASE_PATH=/dna-decoder/ npm run preview`, then
   open `http://localhost:4173/dna-decoder/`.
@@ -235,11 +335,21 @@ this section if anything differs.
 - CSS: plain CSS files under `src/styles/`. Palette and sizes are custom properties. No
   `border-radius` (pixel look). Class names are kebab-case. Style by ID only for the
   shared IDs above.
+- Layout CSS is mobile-first: the unconditioned rules in `layout.css` are the phone layout
+  (one column, source order), and a single breakpoint, `@media (min-width: 720px)`,
+  switches `.workspace` to three columns. Reuse that breakpoint for anything desktop-only.
+  `base.css` sets `[hidden] { display: none !important; }`, so the `hidden` attribute
+  always hides an element, whatever `display` other rules give it.
 - No runtime dependencies except fonts. If a package seems to need one, raise it as an
   open question first.
 - Testing split: codec and timing logic are unit-tested in the `node` environment. Page
-  wiring is tested in jsdom against the real HTML files, loaded by `src/test/load-page.ts`.
-  Visual and layout checks are manual, and packages mark them `(manual)`.
+  wiring is tested in jsdom against the real HTML files, loaded by `src/test/load-page.ts`
+  (`loadPage('index.html')` or `loadPage('decode/index.html')`; it strips `<script>`s, so
+  tests call `mount…Page(document)` themselves). Visual and layout checks are manual, and
+  packages mark them `(manual)`.
+- In jsdom test files, don't build file paths with `new URL(…, import.meta.url)`: the global
+  `URL` there is not Node's and resolves to an `http:` URL that `node:fs` rejects. Use
+  `node:path` + `fileURLToPath`, as `load-page.ts` does.
 
 ## Key decisions
 
@@ -254,7 +364,8 @@ this section if anything differs.
 | Normalisation | NFC before encoding | Accents typed or pasted in decomposed form still encode instead of being rejected. |
 | Reveal timing | Time-based, with an injected clock | The cap holds for any length, and tests are deterministic. |
 | Animation asset | Self-animating SVG imported in one line | Gif swap = replace one file + change one import line (product requirement). |
-| Fonts | Self-hosted via `@fontsource` | No third-party requests. Fonts are bundled under the base path. |
+| Stylesheet loading | `import './styles/index.css'` in each entry TS file, no `<link>` in HTML | One declaration per entry next to the mount code; HTML stays untouched. The built output is the same as a `<link>`; the only cost is an unstyled flash in dev. (Decided 2026-11-29.) |
+| Fonts | Self-hosted via `@fontsource`: Press Start 2P + VT323, latin and latin-ext only, own `@font-face` rules with `unicode-range` | No third-party requests. Fonts are bundled under the base path. latin-ext loads only when needed. |
 | Testing | Vitest (node + jsdom); no browser e2e | Proportionate for a two-page static site. Layout and look are checked by hand, on real phones at launch. |
 | Lint | None; `tsc` strict | Minimal tooling for a small codebase. |
 | Deploy early | WP-002, straight after the skeleton | Catches base-path mistakes before any UI exists, and gives a real URL for phone checks. |

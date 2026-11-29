@@ -11,8 +11,8 @@ A runnable, deployable skeleton, plus a fully tested codec that implements the f
 | ID | Package | Status | Depends on |
 |---|---|---|---|
 | WP-001 | Runnable skeleton (`WP-001-skeleton.md`) | done | none |
-| WP-002 | Deploy to GitHub Pages (`WP-002-deploy-pages.md`) | todo | WP-001 |
-| WP-003 | Codec: Windows-1252 ↔ DNA (`WP-003-codec.md`) | todo | WP-001 |
+| WP-002 | Deploy to GitHub Pages (`WP-002-deploy-pages.md`) | done | WP-001 |
+| WP-003 | Codec: Windows-1252 ↔ DNA (`WP-003-codec.md`) | done | WP-001 |
 
 Why deploy comes this early: it is cheap, and it catches GitHub Pages base-path mistakes
 before any UI is built on top of the nav. It also gives a real URL for the phone checks in
@@ -27,9 +27,9 @@ reveals the message letter by letter within the duration cap.
 
 | ID | Package | Status | Depends on |
 |---|---|---|---|
-| WP-004 | Encode page end to end (`WP-004-encode-page.md`) | todo | WP-003 |
-| WP-005 | Decode page with validation (`WP-005-decode-page.md`) | todo | WP-004 |
-| WP-006 | Letter-by-letter decode reveal (`WP-006-decode-reveal.md`) | todo | WP-005 |
+| WP-004 | Encode page end to end (`WP-004-encode-page.md`) | done | WP-003 |
+| WP-005 | Decode page with validation (`WP-005-decode-page.md`) | done | WP-004 |
+| WP-006 | Letter-by-letter decode reveal (`WP-006-decode-reveal.md`) | done | WP-005 |
 
 ## Phase 3 — Look and feel
 
@@ -38,9 +38,9 @@ placeholder spinner in a gif-ready slot.
 
 | ID | Package | Status | Depends on |
 |---|---|---|---|
-| WP-007 | Responsive layout (`WP-007-responsive-layout.md`) | todo | WP-005 |
-| WP-008 | Pixel-art pastel theme (`WP-008-pixel-theme.md`) | todo | WP-007 |
-| WP-009 | Middle area: placeholder spinner and gif slot (`WP-009-decode-animation-slot.md`) | todo | WP-006, WP-008 |
+| WP-007 | Responsive layout (`WP-007-responsive-layout.md`) | done | WP-005 |
+| WP-008 | Pixel-art pastel theme (`WP-008-pixel-theme.md`) | done | WP-007 |
+| WP-009 | Middle area: placeholder spinner and gif slot (`WP-009-decode-animation-slot.md`) | done | WP-006, WP-008 |
 
 ## Phase 4 — Launch
 
@@ -70,6 +70,10 @@ actually landed before starting it.
 - **Swap in the final decode gif.** This happens when Matteo provides the gif. It is a file
   swap, following the procedure in `docs/architecture.md`. It only becomes a package if the
   gif's size or aspect ratio forces layout changes.
+- **Keyboard focus after Decode** (accessibility, found in WP-006). Disabling the focused
+  Decode button during the reveal drops keyboard focus to `<body>`, so keyboard users
+  must tab back after every decode. The user chose (2026-11-29) to fix it in a later polish
+  package rather than in WP-009. It touches `mountDecodePage`'s disable/enable path.
 - **Browser end-to-end tests** (e.g. Playwright). Only worth adding if the manual
   layout checks become a burden.
 - Dark mode, translations, and characters outside Windows-1252 are non-goals in

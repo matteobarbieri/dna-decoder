@@ -15,6 +15,19 @@
     </header>
     <main>
       <h1>Decode</h1>
+      <div class="workspace">
+        <section class="pane pane-input">
+          <label for="input">DNA</label>
+          <textarea id="input" placeholder="Paste DNA here (A, C, G, T)…" aria-describedby="error"></textarea>
+          <button id="action" type="button">Decode</button>
+          <p id="error" role="alert" hidden></p>
+        </section>
+        <div id="middle"></div>
+        <section class="pane pane-output">
+          <label for="output">Message</label>
+          <textarea id="output" readonly></textarea>
+        </section>
+      </div>
     </main>
     <script type="module" src="/src/entry-decode.ts"></script>
   </body>
