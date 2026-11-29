@@ -1,14 +1,23 @@
 import { decode } from '../codec/codec';
 import { getById } from '../ui/dom';
 import { decodeErrorMessage } from '../ui/messages';
+import { startReveal, type RevealTiming } from '../ui/reveal';
 
 /**
- * Wires the Decode page: pressing `#action` checks `#input` and decodes it into `#output`, or
- * shows why it can't in `#error`. Throws straight away if any of those elements is missing.
- *
- * The decoded text appears all at once for now; WP-006 replaces this with the reveal.
+ * Options for `mountDecodePage`. Tests inject a fake clock and scheduler; the real page
+ * leaves them unset, so the reveal uses `performance.now` and `requestAnimationFrame`.
  */
-export function mountDecodePage(doc: Document): void {
+export type DecodePageOptions = RevealTiming;
+
+/**
+ * Wires the Decode page: pressing `#action` checks `#input` and, if it is valid, types the
+ * decoded message into `#output` one character at a time, or shows why it can't in `#error`.
+ * Throws straight away if any of those elements is missing.
+ *
+ * While the reveal runs, `#action` is disabled and `#output` has `aria-busy="true"`; both are
+ * reverted when the last character appears. Invalid or blank input starts no reveal.
+ */
+export function mountDecodePage(doc: Document, options: DecodePageOptions = {}): void {
   const input = getById(doc, 'input', HTMLTextAreaElement);
   const action = getById(doc, 'action', HTMLButtonElement);
   const error = getById(doc, 'error', HTMLParagraphElement);
@@ -16,16 +25,34 @@ export function mountDecodePage(doc: Document): void {
 
   action.addEventListener('click', () => {
     const result = decode(input.value);
-    if (result.ok) {
-      output.value = result.text;
-      error.textContent = '';
-      error.hidden = true;
-    } else {
-      // Errors never modify #input; #output is cleared so a stale result isn't mistaken
-      // for this one.
-      output.value = '';
+    // Either way the previous result goes, so it can't be mistaken for this one. Errors
+    // never modify #input.
+    output.value = '';
+    if (!result.ok) {
       error.textContent = decodeErrorMessage(result.error);
       error.hidden = false;
+      return;
     }
+
+    error.textContent = '';
+    error.hidden = true;
+    if (result.text === '') {
+      return;
+    }
+
+    action.disabled = true;
+    output.setAttribute('aria-busy', 'true');
+    startReveal({
+      text: result.text,
+      now: options.now,
+      schedule: options.schedule,
+      onUpdate: (shown) => {
+        output.value = shown;
+      },
+      onDone: () => {
+        action.disabled = false;
+        output.removeAttribute('aria-busy');
+      },
+    });
   });
 }

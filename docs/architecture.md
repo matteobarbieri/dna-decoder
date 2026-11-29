@@ -51,6 +51,7 @@ src/
     encode.test.ts, decode.test.ts   jsdom wiring tests against the real HTML         [004/005]
   test/
     load-page.ts              test helper: load an HTML file into the jsdom document  [004]
+    fake-clock.ts             test helper: fake now/schedule to drive the reveal      [006]
   styles/
     index.css                 imports the files below, in order                       [007]
     base.css                  reset, box-sizing, page container                       [007]
@@ -179,9 +180,18 @@ Fixed. See "The encoding rule" in `docs/product.md`. Never change the mapping or
 - **Time-based, not tick-based.** Each frame computes how many characters should be
   visible from the elapsed time, so the cap holds for any length. Long messages show
   several characters per frame.
+- Character `k` of `n` appears at `k / n` of the duration (`visibleCount` floors), so the
+  last character appears exactly when the reveal ends, and `onDone` fires on that frame.
+  Characters are counted by code point (`Array.from`).
+- `startReveal({ text, onUpdate, onDone, now?, schedule? })` returns `{ cancel() }`. The
+  first frame is scheduled, never run synchronously. `onUpdate` is called only when the
+  visible prefix grows (never with `''`), so the caller clears the output itself.
 - The clock and scheduler are injectable (`now`, `schedule`; the defaults are
-  `performance.now` and `requestAnimationFrame`). Tests drive the reveal with a fake clock.
-  `mountDecodePage(doc, options?)` passes them through.
+  `performance.now` and `requestAnimationFrame`, wrapped so they are only looked up when
+  called). Tests drive the reveal with `createFakeClock()` from `src/test/fake-clock.ts`.
+  `mountDecodePage(doc, options?)` passes them through (`DecodePageOptions` =
+  `RevealTiming`).
+- A blank input decodes to `''`: `#output` is cleared and no reveal starts.
 - While a reveal runs: `#output` is cleared and then filled progressively, `#action` is
   `disabled`, `#output` has `aria-busy="true"`, and the animation is shown in `#middle`.
   When it finishes, all of these are reverted.

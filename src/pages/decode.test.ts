@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from 'vitest';
+import { createFakeClock, type FakeClock } from '../test/fake-clock';
 import { loadPage } from '../test/load-page';
 import { getById } from '../ui/dom';
 import { decodeErrorMessage } from '../ui/messages';
+import { MIN_REVEAL_MS } from '../ui/reveal';
 import { mountDecodePage } from './decode';
 import { mountEncodePage } from './encode';
 
@@ -23,11 +25,27 @@ function submit(text: string): void {
   action.click();
 }
 
+/** Mounts the Decode page on the current document with `clock` driving the reveal. */
+function mountWithClock(clock: FakeClock): void {
+  mountDecodePage(document, { now: clock.now, schedule: clock.schedule });
+}
+
 describe('Decode page', () => {
+  let clock: FakeClock;
+
   beforeEach(() => {
     loadPage('decode/index.html');
-    mountDecodePage(document);
+    clock = createFakeClock();
+    mountWithClock(clock);
   });
+
+  /** No reveal was started: nothing scheduled, button enabled, output not busy. */
+  function expectNoReveal(): void {
+    const { action, output } = elements();
+    expect(clock.pending()).toBe(0);
+    expect(action.disabled).toBe(false);
+    expect(output.hasAttribute('aria-busy')).toBe(false);
+  }
 
   it('starts with an empty output and a hidden, empty error', () => {
     const { output, error } = elements();
@@ -35,17 +53,42 @@ describe('Decode page', () => {
     expect(output.readOnly).toBe(true);
     expect(error.hidden).toBe(true);
     expect(error.textContent).toBe('');
+    expectNoReveal();
   });
 
-  it('decodes CAATCGGCCGACCGTT into Ciao and keeps the error hidden', () => {
+  it('reveals CAATCGGCCGACCGTT as Ciao letter by letter, with the button disabled until the end', () => {
     submit('CAATCGGCCGACCGTT');
-    const { output, error } = elements();
-    expect(output.value).toBe('Ciao');
+    const { action, output, error } = elements();
+    expect(output.value).toBe('');
+    expect(action.disabled).toBe(true);
+    expect(output.getAttribute('aria-busy')).toBe('true');
     expect(error.hidden).toBe(true);
+
+    clock.runUntil(MIN_REVEAL_MS / 2);
+    expect(output.value).toBe('Ci');
+    expect(action.disabled).toBe(true);
+    expect(output.getAttribute('aria-busy')).toBe('true');
+
+    clock.runUntil(MIN_REVEAL_MS);
+    expect(output.value).toBe('Ciao');
+    expect(action.disabled).toBe(false);
+    expect(output.hasAttribute('aria-busy')).toBe(false);
+    expect(error.hidden).toBe(true);
+    expect(clock.pending()).toBe(0);
   });
 
   it('ignores whitespace and case', () => {
     submit('caat cggc');
+    clock.runToEnd();
+    expect(elements().output.value).toBe('Ci');
+  });
+
+  it('clears the previous message before revealing the next one', () => {
+    submit('CAATCGGCCGACCGTT');
+    clock.runToEnd();
+    submit('CAATCGGC');
+    expect(elements().output.value).toBe('');
+    clock.runToEnd();
     expect(elements().output.value).toBe('Ci');
   });
 
@@ -56,6 +99,7 @@ describe('Decode page', () => {
     expect(error.textContent).toBe(decodeErrorMessage({ kind: 'invalid-letters', chars: ['X'] }));
     expect(input.value).toBe('CAAX');
     expect(output.value).toBe('');
+    expectNoReveal();
   });
 
   it('shows the length message when the letters are not a multiple of four', () => {
@@ -65,6 +109,7 @@ describe('Decode page', () => {
     expect(error.textContent).toBe(decodeErrorMessage({ kind: 'bad-length', length: 5 }));
     expect(input.value).toBe('CAATC');
     expect(output.value).toBe('');
+    expectNoReveal();
   });
 
   it('shows the unsupported-group message for a group with no character', () => {
@@ -76,11 +121,13 @@ describe('Decode page', () => {
     );
     expect(input.value).toBe('GAAC');
     expect(output.value).toBe('');
+    expectNoReveal();
   });
 
   it('hides the error and shows the message once the input is fixed', () => {
     submit('CAAX');
     submit('CAATCGGCCGACCGTT');
+    clock.runToEnd();
     const { output, error } = elements();
     expect(error.hidden).toBe(true);
     expect(error.textContent).toBe('');
@@ -89,11 +136,13 @@ describe('Decode page', () => {
 
   it('clears a previous result when the next input fails', () => {
     submit('CAATCGGCCGACCGTT');
+    clock.runToEnd();
     submit('CAATC');
     const { input, output, error } = elements();
     expect(output.value).toBe('');
     expect(error.hidden).toBe(false);
     expect(input.value).toBe('CAATC');
+    expectNoReveal();
   });
 
   it('decodes empty or whitespace-only input to an empty message without an error', () => {
@@ -101,6 +150,7 @@ describe('Decode page', () => {
     const { output, error } = elements();
     expect(output.value).toBe('');
     expect(error.hidden).toBe(true);
+    expectNoReveal();
   });
 
   it('throws naming the ID when the markup is missing an element', () => {
@@ -124,8 +174,10 @@ describe('Encode page to Decode page round trip', () => {
     expect(dna).toHaveLength(Array.from(message).length * 4);
 
     loadPage('decode/index.html');
-    mountDecodePage(document);
+    const clock = createFakeClock();
+    mountWithClock(clock);
     submit(dna);
+    clock.runToEnd();
     const decoded = elements();
     expect(decoded.error.hidden).toBe(true);
     expect(decoded.output.value).toBe(message);

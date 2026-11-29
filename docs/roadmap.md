@@ -29,7 +29,7 @@ reveals the message letter by letter within the duration cap.
 |---|---|---|---|
 | WP-004 | Encode page end to end (`WP-004-encode-page.md`) | done | WP-003 |
 | WP-005 | Decode page with validation (`WP-005-decode-page.md`) | done | WP-004 |
-| WP-006 | Letter-by-letter decode reveal (`WP-006-decode-reveal.md`) | todo | WP-005 |
+| WP-006 | Letter-by-letter decode reveal (`WP-006-decode-reveal.md`) | done | WP-005 |
 
 ## Phase 3 — Look and feel
 
