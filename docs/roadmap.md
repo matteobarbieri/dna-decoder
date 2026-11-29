@@ -10,7 +10,7 @@ A runnable, deployable skeleton, plus a fully tested codec that implements the f
 
 | ID | Package | Status | Depends on |
 |---|---|---|---|
-| WP-001 | Runnable skeleton (`WP-001-skeleton.md`) | todo | none |
+| WP-001 | Runnable skeleton (`WP-001-skeleton.md`) | done | none |
 | WP-002 | Deploy to GitHub Pages (`WP-002-deploy-pages.md`) | todo | WP-001 |
 | WP-003 | Codec: Windows-1252 ↔ DNA (`WP-003-codec.md`) | todo | WP-001 |
 

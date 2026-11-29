@@ -15,6 +15,9 @@
 - **Package manager:** npm. `package-lock.json` is committed and CI uses `npm ci`.
 - **Hosting:** GitHub Pages, deployed by a GitHub Actions workflow on every push to `main`.
 - **Lint / format:** none in v1. `tsc --noEmit` in strict mode is the static gate.
+- **Versions (set by WP-001):** Vite 8, Vitest 5, TypeScript 7, plus `@types/node` 22
+  (needed by `vite.config.ts` and by tests that read files with `node:fs`). The MPA
+  entries use Vite 8's top-level `input` option, which feeds `build.rolldownOptions.input`.
 
 ## Layout
 
@@ -257,9 +260,6 @@ this section if anything differs.
 | Deploy early | WP-002, straight after the skeleton | Catches base-path mistakes before any UI exists, and gives a real URL for phone checks. |
 
 ## How to run it
-
-> Commands are **set by WP-001**. It confirms or corrects this block and mirrors it into
-> the Commands section of `CLAUDE.md`.
 
 ```bash
 npm install          # install dependencies (CI uses: npm ci)

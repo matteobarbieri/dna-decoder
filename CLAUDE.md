@@ -32,5 +32,5 @@ This project is built in **work packages**. The full method is in the
 - Stack: Vite + TypeScript, no UI framework, Vitest. Static site deployed to GitHub Pages.
 - The encoding rule in `docs/product.md` is fixed — never change the bit mapping or charset
   (Windows-1252, A=00 C=01 G=10 T=11, MSB first); it would break every existing message.
-- Install / dev / test / build commands: TODO — set by WP-001.
+- Commands: `npm install` · `npm run dev` · `npm test` · `npm run typecheck` · `npm run build` · `npm run preview`
 - `description.md` is the user's original brief; `docs/product.md` supersedes it.

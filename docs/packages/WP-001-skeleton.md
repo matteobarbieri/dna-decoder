@@ -1,6 +1,6 @@
 # WP-001 — Runnable skeleton
 
-Status: todo
+Status: done
 Depends on: none
 Phase: 1
 
@@ -82,3 +82,72 @@ and `npm run build` all work, and the build honours a `BASE_PATH` environment va
 
 ## Completion notes
 
+**What was done.** Created `package.json` (scripts and fields as specified), `package-lock.json`
+(from `npm install`), `.nvmrc` (`22`), `.gitignore`, `tsconfig.json`, `vite.config.ts`,
+`index.html`, `decode/index.html`, `src/entry-encode.ts`, `src/entry-decode.ts` and
+`src/site.test.ts`. Replaced the TODO commands line in `CLAUDE.md` with the real commands, and
+removed the "set by WP-001" note in `docs/architecture.md` → How to run it. No command in that
+block needed correcting. Versions installed: vite 8.4.0, vitest 5.1.2, typescript 7.0.2 (the
+native `tsc`), @types/node 22.20.7. No runtime dependencies.
+
+- `vite.config.ts`: `base: process.env.BASE_PATH ?? '/'`, `appType: 'mpa'`. The MPA entries use
+  the top-level `input` option (`encode` → `index.html`, `decode` → `decode/index.html`), as the
+  Vite 8.4 multi-page docs show. Vite 8 uses top-level `input` as the default for
+  `build.rolldownOptions.input`, and `build.rollupOptions` is now only a deprecated alias. Vitest
+  config is in `test` (`include: ['src/**/*.test.ts']`, `environment: 'node'`), typed through
+  `/// <reference types="vitest/config" />` as the Vitest 5 docs describe.
+- HTML: the header has the site name in `<p class="site-name">` (not a heading, so `<h1>` stays
+  the page title), then the `<nav>`. `<main>` holds only the `<h1>`. The module script sits at
+  the end of `<body>`.
+- `src/site.test.ts`: 10 tests (5 per page, via `describe.each`). It reads each HTML file with
+  `readFileSync(new URL(..., import.meta.url))` and parses it with regexes, because jsdom does not
+  arrive until WP-004. It checks: exactly one `<nav>`; the nav links (text, href, aria-current)
+  equal the expected list exactly; exactly one link has `aria-current="page"`; the only module
+  script is the page's entry; and no `<a>` tag anywhere in the page contains `href="/`.
+  Mutation checks (changing `decode/` to `/decode/` in `index.html`, and `../` to `/` in
+  `decode/index.html`, restoring each afterwards) each made 2 tests fail as expected.
+
+**Acceptance results.**
+- `rm -rf node_modules && npm ci`: **pass**. Exit 0, "added 40 packages".
+- `npm test`: **pass**. `src/site.test.ts`, "Test Files 1 passed (1) / Tests 10 passed (10)".
+- `npm run typecheck`: **pass**. No output from `tsc --noEmit`.
+- `npm run build`: **pass**. Created `dist/index.html` and `dist/decode/index.html`. The entry
+  chunks are non-empty (`encode-*.js` / `decode-*.js`, 92 bytes each).
+- `BASE_PATH=/dna-decoder/ npm run build && grep … dist/index.html && grep … dist/decode/index.html`:
+  **pass**. Both pages load `/dna-decoder/assets/<page>-*.js`, and the nav hrefs stay relative
+  in the output.
+- Dev-server curls: **pass**. Vite printed `http://localhost:5173/`. `curl -s
+  http://localhost:5173/ | grep -q '<h1>Encode'` and `curl -s http://localhost:5173/decode/ |
+  grep -q '<h1>Decode'` both succeeded. The server was then stopped, and nothing is left
+  listening on 5173. Also seen: an unknown path `/nope/` returns 404 (`appType: 'mpa'` works).
+- (manual) browser nav: **not run**. It needs a human with a browser. Supporting evidence only:
+  the relative targets resolve to served pages (`/decode/` → 200 with `<h1>Decode`, `/` → 200
+  with `<h1>Encode`), and the test checks the hrefs.
+- `grep -c 'TODO — set by WP-001' CLAUDE.md`: **pass**. Prints `0`.
+
+**Deviations.**
+- Added the devDependency `@types/node` (`^22.20.7`), which the package does not list. Without
+  it, `npm run typecheck` fails: `vite.config.ts` uses `process`, `node:path` and
+  `import.meta.dirname`, `src/site.test.ts` imports `node:fs`, and Vitest's own `.d.ts` files
+  need the `NodeJS` types. Major 22 matches `.nvmrc` and the engines floor.
+- `tsconfig.json` keeps `types: ["vite/client"]` exactly as specified. The Node types still
+  reach the program because `vite`'s type declarations reference them. `"node"` is not listed
+  explicitly.
+- The root-absolute check covers `href="/` on every `<a>` tag in the page, not just the nav,
+  and not other tags. A whole-file check would flag root-absolute `<link href="/src/…">`
+  stylesheets or icons. architecture.md ("Links and asset paths") allows those because Vite
+  rewrites them with the base. Vite does not rewrite anchor hrefs, so anchors are what must
+  stay relative.
+- `docs/architecture.md`: besides the required How-to-run edit, I added one "Versions" bullet
+  under Stack, recording the toolchain majors, `@types/node` and the top-level `input` choice.
+
+FOR-NEXT: The commands are final (`npm ci` / `npm install`, `npm run dev`, `npm test`,
+`npm run typecheck`, `npm run build`, `npm run preview`), and Node 22 is the target for CI. The
+build emits `dist/index.html` and `dist/decode/index.html`, and assets go under
+`<base>assets/`. WP-002 should pass `BASE_PATH=/<repo>/` (with a trailing slash) to
+`npm run build`. TypeScript is 7.x (native compiler). If a later package hits a TS 7
+incompatibility, pin `typescript@^5` rather than changing tsconfig semantics. Node globals are
+typed program-wide, browser files included, because they arrive through vite's types.
+`site.test.ts` uses regex parsing. WP-004, which adds jsdom, may switch it to DOM parsing when
+it adds the shared-ID assertions. Keep the "no root-absolute `<a href>`" test. The entry TS
+files are placeholders that set `data-page`. WP-004 and WP-005 replace their bodies.
