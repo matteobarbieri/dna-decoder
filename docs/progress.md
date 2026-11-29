@@ -7,12 +7,32 @@
 
 - Phase: 2 — Working encoder and decoder (in progress). Phase 1 is done.
 - In progress: none.
-- Done: WP-001, WP-002, WP-003, WP-004. The site is live at https://matteobarbieri.github.io/dna-decoder/
-  and redeploys on every push to `main`. WP-003 is committed on `feat/wp-001-skeleton` but
-  not merged or pushed. WP-004 is committed there too.
-- Next up: WP-005 Decode page (`docs/packages/WP-005-decode-page.md`). Run `/next`.
+- Done: WP-001 to WP-005. The site is live at https://matteobarbieri.github.io/dna-decoder/
+  and redeploys on every push to `main`. WP-003 and WP-004 are committed on
+  `feat/wp-001-skeleton` (no upstream), not merged or pushed, so the live site lacks them.
+  WP-005 is done but **not committed yet**.
+- Next up: WP-006 Letter-by-letter decode reveal (`docs/packages/WP-006-decode-reveal.md`).
+  Run `/next`.
 - Commands: `npm ci` · `npm run dev` · `npm test` · `npm run typecheck` · `npm run build`
   · `npm run preview` (Node 22).
+
+---
+
+## 2026-11-29 — WP-005 Decode page with validation — done
+
+Decode page wired: `decode/index.html` mirrors Encode's structure (labels "DNA" / "Message",
+button "Decode"), `src/pages/decode.ts` (`mountDecodePage`), `src/pages/decode.test.ts`,
+`src/entry-decode.ts`. Reviewer re-ran everything: `npm test` 128 passed / 0 skipped
+(Decode ID check now runs), typecheck and build pass, round trip `L’è bello… 5€` exact
+(code points verified), codec/messages files untouched, and eight deliberate breaks in a
+throwaway copy each failed the expected tests. The user ran the manual `npm run dev`
+round trip, and it passed.
+Deviations: `site.test.ts` dropped the per-page `ids` field and uses `SHARED_IDS` directly,
+and adds stricter nesting checks (`parseElements` regex tag walker, `SHARED_ID_PLACES`);
+`docs/architecture.md` notes this. FOR-NEXT for WP-006 is in WP-005's Completion notes.
+**For WP-007/WP-008:** adding any wrapper inside a pane (e.g. a button row around `#action`)
+means updating `SHARED_ID_PLACES` in `site.test.ts`.
+Next: WP-006.
 
 ---
 
@@ -60,10 +80,14 @@ Carried forward:
 - **Small test cleanup, not in any package:** `src/ui/messages.test.ts` (lines ~12–15, 62)
   contains literal invisible characters (U+200B, U+FEFF, U+00A0, U+3000). These should be
   `\u` escapes. If an editor stripped them, the tests would fail loudly, not pass silently.
-  Fold it into WP-005, or leave it?
+  WP-005 deliberately left it alone. Fold it into WP-006 (or another package), or leave it?
 - Final decode gif: size/aspect ratio unknown until Matteo provides it. Placeholder
   spinner until then; middle area sized for ~96–128 px square.
 - **Keep or drop** the "Versions" bullet WP-001 added to `docs/architecture.md`? Accurate but
   unrequested, and it pins major versions someone must keep current.
 - **For WP-007:** architecture.md allows root-absolute stylesheet `<link>`s in HTML, but the
   Layout section says entry TS files import styles. Pick one when doing WP-007.
+- **Decode error wording (from WP-005, product call):** (a) lowercase input is echoed in
+  uppercase — `CAAX hello` gives "These don't belong: X H E L O"; (b) plain text pasted
+  into the Decode box (e.g. `Ciao`) gives "These don't belong: I O" with no hint the user
+  may be on the wrong page. Change either, or leave as is?

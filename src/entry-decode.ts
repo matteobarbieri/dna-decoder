@@ -1,3 +1,4 @@
-// Placeholder entry for the Decode page. WP-005 replaces this body with
-// the styles import and a call to mountDecodePage.
-document.documentElement.dataset.page = 'decode';
+// Entry for the Decode page. Styles are imported here once they exist (WP-007).
+import { mountDecodePage } from './pages/decode';
+
+mountDecodePage(document);

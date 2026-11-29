@@ -35,7 +35,7 @@ README.md                     what it is, live URL, commands                    
 src/
   entry-encode.ts             page entry: imports styles, calls mountEncodePage       [001]
   entry-decode.ts             page entry: imports styles, calls mountDecodePage       [001]
-  site.test.ts                static checks on both HTML files (nav, shared IDs)      [001]
+  site.test.ts                static checks on both HTML files (nav, IDs, wrappers)   [001]
   codec/                      PURE: no DOM, no user-facing wording
     windows1252.ts            charToByte / byteToChar, SUPPORTED_CHARS (220)          [003]
     codec.ts                  encode() / decode()                                     [003]
@@ -94,8 +94,12 @@ stacking order, so the phone layout needs no reordering:
 The `.pane` wrappers are the grid items. Anything added under a box goes **inside** its
 pane, never directly into `.workspace`.
 
-`src/site.test.ts` asserts that both HTML files contain every shared ID. When the shared
-structure changes, change **both** files in the same package. Extras that attach to a box
+`src/site.test.ts` asserts that both HTML files contain every shared ID exactly once, in
+the source order above, and that each sits in its wrapper (`main > div.workspace >
+section.pane.pane-input` for `#input`, `#action` and `#error`; `main > div.workspace` for
+`#middle`; `… > section.pane.pane-output` for `#output`). It reads the markup with a small
+tag walker, not a real HTML parser. When the shared structure changes, change **both**
+files and the expected paths in that test in the same package. Extras that attach to a box
 (the Copy button and counters in Phase 5) are inserted by a TS helper into the box's
 `.pane` instead, so both pages get them from one place without duplicating markup.
 
