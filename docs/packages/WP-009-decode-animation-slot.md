@@ -188,3 +188,6 @@ in Matteo's gif is a file replacement plus a one-line change, exactly as
 - `#middle` must stay empty in both HTML files, with no whitespace, or the idle arrow
   never shows (`:empty`).
 
+
+Human check (2026-11-29): the user ran both manual checks above on `npm run dev` in a
+desktop browser, using the devtools device toolbar at 1280×800 and 375×667. Both passed.

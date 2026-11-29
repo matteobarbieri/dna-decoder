@@ -184,3 +184,8 @@ than alarming.
   other new bordered element must be added to the shared box-shadow selector in
   `theme.css` and needs `margin-block` to clear its border.
 
+
+Human check (2026-11-29): the user ran all four manual checks above on `npm run dev` in a
+desktop browser, using the devtools device toolbar at 1280×800 and 375×667. All passed:
+glyphs, contrast (the ratios in the table above), no horizontal scroll at 375px, and the
+disabled Decode button.

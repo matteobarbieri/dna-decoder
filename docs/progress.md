@@ -14,14 +14,20 @@
   stays at WP-002 (skeleton only).
 - Next up: WP-010 Launch check on the live site (`docs/packages/WP-010-launch-check.md`).
   It checks the live site, so PR #1 must be merged first. Marking it ready and merging is a
-  user step. Before that, the user should run the manual browser checks from WP-007,
-  WP-008 and WP-009. No human has run any of them yet.
+  user step. The manual browser checks from WP-007, WP-008 and WP-009 passed (user,
+  2026-11-29), so nothing else is blocking the merge.
 - Decided 2026-11-29: keyboard focus dropping to `<body>` when Decode is disabled is left
   for a later polish package (see roadmap → Deferred). WP-009 left it alone.
 - Commands: `npm ci` · `npm run dev` · `npm test` · `npm run typecheck` · `npm run build`
   · `npm run preview` (Node 22).
 
 ---
+
+## 2026-11-29 — Manual checks for WP-007 to WP-009 — passed
+
+The user ran all 10 manual browser checks from WP-007, WP-008 and WP-009 on `npm run dev`
+in a desktop browser, using devtools sizes (1280×800 and 375×667). All passed. The results
+are in each package's Completion notes. Real phones, Safari and Firefox are left to WP-010.
 
 ## 2026-11-29 — WP-009 Middle area: placeholder spinner and gif slot — done
 
@@ -61,8 +67,8 @@ Next: WP-010.
 Three packages: a responsive layout (WP-007: three columns from 720px, stacked below), a
 pixel-art pastel theme with self-hosted Press Start 2P and VT323 fonts (WP-008), and the
 spinner slot (WP-009). All were reviewer-verified, and `npm test` passes (144 tests). The
-manual checks for all three ran only in headless Chrome, so **a human still needs to run
-them**. Details, deviations and FOR-NEXT notes are in each package's Completion notes.
+user ran the manual checks for all three on 2026-11-29 (desktop browser, devtools sizes),
+and all passed. Details, deviations and FOR-NEXT notes are in each package's Completion notes.
 
 Carried forward:
 - Safari before 16.4 ignores the minified `(width>=720px)` query, so it shows the stacked

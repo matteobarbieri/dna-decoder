@@ -148,3 +148,6 @@ rule and `text-size-adjust` in `base.css`.
   `#middle` always hides it because of the `[hidden]` rule. If the final gif needs more
   room, changing `--anim-size` in `layout.css` also widens the middle column.
 
+
+Human check (2026-11-29): the user ran all four manual checks above on `npm run dev` in a
+desktop browser, using the devtools device toolbar at 1280×800 and 375×667. All passed.
