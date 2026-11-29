@@ -11,8 +11,8 @@ A runnable, deployable skeleton, plus a fully tested codec that implements the f
 | ID | Package | Status | Depends on |
 |---|---|---|---|
 | WP-001 | Runnable skeleton (`WP-001-skeleton.md`) | done | none |
-| WP-002 | Deploy to GitHub Pages (`WP-002-deploy-pages.md`) | todo | WP-001 |
-| WP-003 | Codec: Windows-1252 ↔ DNA (`WP-003-codec.md`) | todo | WP-001 |
+| WP-002 | Deploy to GitHub Pages (`WP-002-deploy-pages.md`) | done | WP-001 |
+| WP-003 | Codec: Windows-1252 ↔ DNA (`WP-003-codec.md`) | done | WP-001 |
 
 Why deploy comes this early: it is cheap, and it catches GitHub Pages base-path mistakes
 before any UI is built on top of the nav. It also gives a real URL for the phone checks in

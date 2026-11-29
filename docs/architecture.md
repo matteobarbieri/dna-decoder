@@ -37,7 +37,7 @@ src/
   entry-decode.ts             page entry: imports styles, calls mountDecodePage       [001]
   site.test.ts                static checks on both HTML files (nav, shared IDs)      [001]
   codec/                      PURE: no DOM, no user-facing wording
-    windows1252.ts            byte <-> character table, supported set                 [003]
+    windows1252.ts            charToByte / byteToChar, SUPPORTED_CHARS (220)          [003]
     codec.ts                  encode() / decode()                                     [003]
     codec.test.ts                                                                     [003]
   ui/                         DOM-facing helpers shared by both pages
@@ -134,7 +134,9 @@ Codec rules:
   character is unsupported, no DNA is returned.
 - `chars` and `groups` are **distinct, in first-seen order**. `chars` entries are whole
   Unicode code points (iterate with `for…of` / `Array.from`), so an emoji is one entry,
-  never half a surrogate pair. `groups` are uppercase 4-letter groups.
+  never half a surrogate pair. `groups` are uppercase 4-letter groups. `invalid-letters`
+  entries are uppercased (`x` → `X`), except a character whose uppercase is several letters
+  (`ß` → `SS`), which is reported as typed.
 - `encode` NFC-normalises its input first, so a decomposed `e` + combining accent encodes
   as `è`. Output is one continuous uppercase string.
 - `decode` removes all whitespace (`/\s/`) and uppercases before checking. Checks run in
@@ -205,13 +207,28 @@ this section if anything differs.
 
 - `vite.config.ts` sets `base` from the `BASE_PATH` environment variable, defaulting to `/`.
   Local dev therefore runs at `/`, and the production build gets the project-page prefix.
-- `.github/workflows/deploy.yml` (WP-002) runs on push to `main` and on manual dispatch:
-  checkout → setup-node (version from `.nvmrc`, npm cache) → `npm ci` → `npm test` →
-  `npm run build` with `BASE_PATH=/<repo-name>/` (taken from the repository name, so
-  renaming the repo needs no code change) → upload `dist/` → `actions/deploy-pages`.
+- `.github/workflows/deploy.yml` (WP-002), workflow `Deploy`, runs on push to `main` and
+  on manual dispatch (`workflow_dispatch`). Two jobs:
+  - `build`: checkout → setup-node (version from `.nvmrc`, npm cache) → `npm ci` →
+    `npm test` → `npm run build` (which typechecks first) with
+    `BASE_PATH=/${{ github.event.repository.name }}/` (taken from the repository name, so
+    renaming the repo needs no code change) → `actions/configure-pages` →
+    `actions/upload-pages-artifact` with `dist/`.
+  - `deploy`: `needs: build`, in the `github-pages` environment →
+    `actions/deploy-pages`. A failing test or typecheck therefore never deploys.
+  - Permissions `contents: read, pages: write, id-token: write`. Concurrency group `pages`
+    with `cancel-in-progress: false`, so a newer push queues behind a running deploy
+    instead of cancelling it.
+  - Action majors (current as of WP-002, Nov 2026): `checkout@v7`, `setup-node@v7`,
+    `configure-pages@v6`, `upload-pages-artifact@v5`, `deploy-pages@v5`.
+  - A manual dispatch from any branch other than `main` fails at `deploy`, because the
+    `github-pages` environment's branch rule only allows `main`. That is expected and is
+    not a bug.
 - **One-time human setup:** create the GitHub repository, push `main`, then set
   Settings → Pages → Source to **GitHub Actions**. Agents never create repos or push.
-- **Live URL:** `https://<user>.github.io/<repo>/` (WP-002 records the real one here).
+  This is done for `matteobarbieri/dna-decoder`.
+- **Live URL:** https://matteobarbieri.github.io/dna-decoder/ (so `BASE_PATH` is
+  `/dna-decoder/` in CI).
 - **Check the production base path locally:**
   `BASE_PATH=/dna-decoder/ npm run build && BASE_PATH=/dna-decoder/ npm run preview`, then
   open `http://localhost:4173/dna-decoder/`.

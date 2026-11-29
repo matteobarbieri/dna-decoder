@@ -5,64 +5,51 @@
 
 ## Current state
 
-- Phase: 1 — Foundations
+- Phase: 2 — Working encoder and decoder (not started). Phase 1 is done.
 - In progress: none
-- Done: WP-001
-- Next up: WP-002 Deploy to GitHub Pages (`docs/packages/WP-002-deploy-pages.md`) — run
-  `/next`. Its last check needs the GitHub repo (see Open questions); if that isn't ready,
-  WP-003 Codec is also runnable (`/next WP-003`).
+- Done: WP-001, WP-002, WP-003. The site is live at https://matteobarbieri.github.io/dna-decoder/
+  and redeploys on every push to `main`. WP-003 (codec) is committed on
+  `feat/wp-001-skeleton` but not yet merged to `main` or pushed.
+- Next up: WP-004 Encode page (`docs/packages/WP-004-encode-page.md`). Run `/next`.
 - Commands: `npm ci` · `npm run dev` · `npm test` · `npm run typecheck` · `npm run build`
   · `npm run preview` (Node 22).
 
 ---
 
-## 2026-11-29 — WP-001 Runnable skeleton — done
+## Phase 1 — Foundations — done (2026-11-29)
 
-Vite 8 + TS 7.0.2 + Vitest 5 skeleton, Encode at `/`, Decode at `decode/`, relative nav.
-Reviewer re-ran acceptance independently: `npm ci`, `npm test` (10/10 in `site.test.ts`),
-typecheck, build (both pages), `BASE_PATH=/dna-decoder/` build greps, dev-server curls all
-pass. Manual browser nav check **not run** (needs a human; hrefs verified by test + curl).
-Deviations (reviewer: acceptable): added devDep `@types/node@^22` (typecheck fails without
-it); root-absolute check covers all `<a>` tags, not whole file (stylesheet `<link>` may be
-root-absolute); Vite 8 top-level `input` for MPA; extra "Versions" bullet in architecture.md.
-FOR-NEXT: WP-002 passes `BASE_PATH=/<repo>/` (trailing slash). If TS 7 causes trouble, pin
-`typescript@^5`. `site.test.ts` regex only matches double-quoted attrs; WP-004 may move to DOM
-parsing — keep the `<a href="/` test.
-Next: WP-002 (or WP-003 if the GitHub repo isn't ready).
+Phase 1 delivered a Vite 8 + TS 7 + Vitest 5 skeleton (Encode at `/`, Decode at `decode/`),
+a GitHub Pages deploy that runs on every push to `main` (WP-002), and a pure-TS codec in
+`src/codec/` with 220 characters and 62 tests (WP-003). All acceptance checks were
+reviewer-verified, and the user checked the live nav in a browser. Details, deviations and
+FOR-NEXT notes are in each package's Completion notes.
 
-## 2026-11-29 — roadmap planned
-
-`/breakdown` wrote `docs/architecture.md`, `docs/roadmap.md` and 14 packages (all `todo`):
-Phase 1 Foundations (WP-001–003), Phase 2 Encoder/decoder (WP-004–006), Phase 3 Look and
-feel (WP-007–009), Phase 4 Launch check (WP-010), Phase 5 Nice to have (WP-011–014,
-skippable). Deploy (WP-002) is early to catch base-path issues; only WP-010 depends on it.
-Planner assumptions worth a glance: 220 supported chars incl. 0xA0 NBSP and 0xAD soft
-hyphen; encoder NFC-normalises input; errors clear the output box; empty input is a no-op;
-Decode lives at `decode/`; fonts Press Start 2P + VT323 bundled via `@fontsource`.
-Decided: decode reveal lasts at least 1 s (`MIN_REVEAL_MS = 1000`) so the spinner is
-visible on short messages — product.md, architecture.md and WP-006 updated.
-
-## 2026-11-29 — project kicked off
-
-Product spec written and confirmed (`docs/product.md`). Decisions: friends-and-family
-static site on GitHub Pages, Windows-1252 charset at 4 bases/char (A=00 C=01 G=10 T=11),
-Vite + TypeScript + Vitest, English UI.
+Carried forward:
+- **WP-004:** import `encode`/`decode` and the types from `src/codec/codec.ts`. Error
+  entries can be invisible characters (`\r`, `\u0000`, `\u0081`, zero-width space), so
+  `messages.ts` must show them as U+XXXX. `encode` rejects CR, so `\r\n` gives `['\r']`.
+  Textarea values contain `\n` only.
+- **WP-004:** the `site.test.ts` regex only matches double-quoted attributes. If it moves to
+  DOM parsing, keep the test that no `<a href="/...">` link is root-absolute.
+- **WP-005:** `invalid-letters` uppercases one code point at a time, so `CAAß` reports `ß`.
+  A few characters still turn into letters the user never typed: `ı`→`I`, `ſ`→`S`, `µ`→`Μ`.
+  Worth knowing when writing the decode error message.
+- WP-003's acceptance checks had two bugs, fixed in the package file: the NFC check used a
+  combining acute instead of a grave, and the purity grep matched `windows1252`. When
+  writing later checks, expect that kind of mistake.
 
 ---
 
 ## Open questions
 
-- **GitHub repo for WP-002 — mostly resolved 2026-11-29:** public repo
-  `matteobarbieri/dna-decoder` created, `main` (default) + `docs/project-plan` pushed, Pages
-  source = GitHub Actions → https://matteobarbieri.github.io/dna-decoder/ (so
-  `BASE_PATH=/dna-decoder/`). Still needed before WP-002's workflow can be pushed: the `gh`
-  token lacks the `workflow` scope (`gh auth refresh -h github.com -s workflow`). Git has no
-  HTTPS credential helper; push via `gh auth setup-git` or a one-off
-  `-c credential.helper='!gh auth git-credential'`. Repo-local git email is `neopard@gmail.com`.
+- **WP-003 test cleanups (not in any package):** in `src/codec/codec.test.ts`, the NFC test
+  (around lines 211–212) uses literal UTF-8 for `e`+U+0300 and U+00E8 instead of `\u`
+  escapes. An editor or tool that NFC-normalises source files would silently turn it into a
+  trivial `è === è` check. The comment at line 119 also wrongly says the Greek case is
+  "written as escapes". The tests are correct today. Decide: add these two fixes to
+  WP-004's scope, or make them a tiny chore package.
 - Final decode gif: size/aspect ratio unknown until Matteo provides it. Placeholder
   spinner until then; middle area sized for ~96–128 px square.
-- **WP-001 manual check:** click the nav links on `npm run dev` (Encode ↔ Decode). Use the
-  links or `/decode/` with trailing slash — `/decode` 404s in Vite dev (Pages redirects).
 - **Keep or drop** the "Versions" bullet WP-001 added to `docs/architecture.md`? Accurate but
   unrequested, and it pins major versions someone must keep current.
 - **For WP-007:** architecture.md allows root-absolute stylesheet `<link>`s in HTML, but the
