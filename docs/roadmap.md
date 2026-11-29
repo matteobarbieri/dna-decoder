@@ -38,8 +38,8 @@ placeholder spinner in a gif-ready slot.
 
 | ID | Package | Status | Depends on |
 |---|---|---|---|
-| WP-007 | Responsive layout (`WP-007-responsive-layout.md`) | todo | WP-005 |
-| WP-008 | Pixel-art pastel theme (`WP-008-pixel-theme.md`) | todo | WP-007 |
+| WP-007 | Responsive layout (`WP-007-responsive-layout.md`) | done | WP-005 |
+| WP-008 | Pixel-art pastel theme (`WP-008-pixel-theme.md`) | done | WP-007 |
 | WP-009 | Middle area: placeholder spinner and gif slot (`WP-009-decode-animation-slot.md`) | todo | WP-006, WP-008 |
 
 ## Phase 4 — Launch

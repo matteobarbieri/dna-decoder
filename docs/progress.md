@@ -5,17 +5,89 @@
 
 ## Current state
 
-- Phase: 3 — Look and feel (not started). Phases 1 and 2 are done.
+- Phase: 3 — Look and feel (in progress, 2 of 3 done). Phases 1 and 2 are done.
 - In progress: none.
-- Done: WP-001 to WP-006. The site is live at https://matteobarbieri.github.io/dna-decoder/
-  and redeploys on every push to `main`. WP-003 to WP-006 are committed on
+- Done: WP-001 to WP-008. The site is live at https://matteobarbieri.github.io/dna-decoder/
+  and redeploys on every push to `main`. WP-003 to WP-008 are committed on
   `feat/wp-001-skeleton` (no upstream), not merged or pushed, so the live site lacks them.
-- Next up: WP-007 Responsive layout (`docs/packages/WP-007-responsive-layout.md`). Answer
-  its open question (stylesheet `<link>` vs. TS import) first, then run `/next`.
+- Next up: WP-009 Middle area: placeholder spinner and gif slot
+  (`docs/packages/WP-009-decode-animation-slot.md`). First, the user should look at WP-007's
+  and WP-008's manual checks in a real browser (see the entries below).
 - Commands: `npm ci` · `npm run dev` · `npm test` · `npm run typecheck` · `npm run build`
   · `npm run preview` (Node 22).
 
 ---
+
+## 2026-11-29 — WP-008 Pixel-art pastel theme — done
+
+Self-hosted fonts and a pastel pixel theme. Fonts: `@fontsource/press-start-2p` for headings,
+nav, labels and buttons, and `@fontsource/vt323` for body, text areas and `#error`; both
+5.3.0. New files: `src/styles/fonts.css` (hand-written `@font-face`, latin and latin-ext,
+woff2 only) and `src/styles/theme.css`. `index.css` imports them after `layout.css`.
+No HTML changes.
+
+Acceptance:
+- `npm test` (144 passed), typecheck, build and the `BASE_PATH` woff2 listing pass. The
+  built CSS points to 4 woff2 files under `/dna-decoder/assets/`, and the external-font grep
+  prints nothing. The reviewer re-ran all of these.
+- The four manual checks have **not yet been run by a human**. The reviewer ran them in
+  headless Chrome on macOS and all held:
+  - Glyphs: VT323 draws 119 of the 121 test characters. ‡ and ‰ fall back to Menlo.
+  - Contrast: all text is at least 4.5:1 (the lowest is the disabled button at 4.61:1).
+    Every ratio is recomputed and listed in the package notes.
+  - No horizontal scroll at 375px or 320px.
+  - The disabled Decode button is clearly different (grey, flat, `not-allowed`).
+  - Not checked: iOS Safari, Android, Firefox, Windows (Consolas fallback).
+
+Deviations:
+- `fonts.css` replaces @fontsource's subset CSS. Those files have no `unicode-range`, so
+  every page would download both subsets.
+- latin-ext is needed for ƒ Š Ž š ž Ÿ †, but it only downloads when one of those
+  characters is shown.
+- Theme spacing is vertical rhythm only (`margin-block` and header padding), plus a flex
+  row for the nav tabs. The reviewer confirmed the grid, panes and `#middle` are untouched.
+- Body and error text use VT323, not the pixel font, so they stay readable.
+- New "Fonts and theme" section in `docs/architecture.md`.
+
+FOR-NEXT notes for WP-009 are in WP-008's Completion notes. In short:
+- The spinner is an `<img>` SVG, so it can't read CSS variables. Hard-code the palette hex
+  values in it.
+- `--px` (4px) is the pixel unit.
+- A new bordered element must be added to the shared box-shadow selector in `theme.css`.
+
+Next: WP-009.
+
+## 2026-11-29 — WP-007 Responsive layout — done
+
+A shared, mobile-first layout in `src/styles/` (`index.css` imports `base.css`, then
+`layout.css`). Both entry files import it, and the HTML is unchanged. From 720px wide it is
+a three-column grid with a 160px middle column derived from `--anim-size`. Below 720px it is
+one column in source order.
+
+Acceptance:
+- `npm test` (144 passed), typecheck and build pass. The reviewer re-ran all three. The
+  built CSS gets the base path.
+- The four devtools checks have **not yet been run by a human**. The reviewer measured them
+  on the built site in headless Chrome, at 1280px and at 375px and 320px (sized iframes), and
+  every criterion held: no horizontal overflow with 2000 DNA characters or a long error, and
+  16px text areas. That is Chrome only, not iOS Safari.
+
+Deviations:
+- Small structural extras: a `[hidden]` rule, `text-size-adjust`, `overflow-wrap` on
+  `.pane`, and `#error { margin: 0 }`.
+- A Conventions bullet in architecture.md.
+- Decided before the run: stylesheets are imported from the entry TS files, not linked
+  in HTML.
+
+Notes:
+- Safari before 16.4 ignores the minified `(width>=720px)` query, so it shows the stacked
+  layout on desktop. That layout still works.
+- On phones an empty middle area leaves a 32px gap between the input and the output.
+
+FOR-NEXT notes for WP-008 and WP-009 are in WP-007's Completion notes. One example: never set
+a text area's font size below 16px, and don't use the `font:` shorthand on text areas.
+
+Next: WP-008.
 
 ## Phase 2 — Working encoder and decoder — done (2026-11-29)
 
@@ -50,12 +122,11 @@ over-broad grep). When writing later checks, expect that kind of mistake.
 
 ## Open questions
 
-- **For WP-007 (decide before running it):** architecture.md allows root-absolute stylesheet
-  `<link>`s in HTML, but the Layout section says entry TS files import styles. Pick one.
 - **Keyboard focus after Decode (from WP-006, accessibility):** disabling the focused
   **Decode** button during the reveal drops keyboard focus to `<body>` in most browsers, so
-  keyboard users must tab back after every decode. Fix it in a later package (e.g. WP-008 or a
-  polish package), or accept it?
+  keyboard users must tab back after every decode. WP-008 didn't take it on, because it
+  wasn't in its deliverables. Fix it in WP-009 (which already edits `mountDecodePage`'s
+  disable/enable path) or a polish package, or accept it?
 - **Decode error wording (from WP-005, product call):** (a) lowercase input is echoed in
   uppercase — `CAAX hello` gives "These don't belong: X H E L O"; (b) plain text pasted
   into the Decode box (e.g. `Ciao`) gives "These don't belong: I O" with no hint the user

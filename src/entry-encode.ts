@@ -1,4 +1,5 @@
-// Entry for the Encode page. Styles are imported here once they exist (WP-007).
+// Entry for the Encode page: loads the shared styles, then wires the page.
+import './styles/index.css';
 import { mountEncodePage } from './pages/encode';
 
 mountEncodePage(document);
