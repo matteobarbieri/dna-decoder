@@ -8,13 +8,14 @@
 - Phase: 3 — Look and feel is done. Phase 4 (Launch) is next. Phases 1–3 are done.
 - In progress: none.
 - Done: WP-001 to WP-009. The site is live at https://matteobarbieri.github.io/dna-decoder/
-  and redeploys on every push to `main`. WP-003 to WP-008 are committed on
-  `feat/wp-001-skeleton` (no upstream). WP-009 is not committed yet. None of it is merged
-  or pushed, so the live site lacks them.
+  and redeploys on every push to `main`. WP-003 to WP-009 are committed on
+  `feat/wp-001-skeleton` and pushed (2026-11-29). They are in draft PR #1 to `main`
+  (https://github.com/matteobarbieri/dna-decoder/pull/1). Until it is merged, the live site
+  stays at WP-002 (skeleton only).
 - Next up: WP-010 Launch check on the live site (`docs/packages/WP-010-launch-check.md`).
-  It checks the live site, so WP-003 to WP-009 must reach `main` first. Committing, pushing
-  and merging is a user step. Before that, the user should run the manual browser checks
-  from WP-007, WP-008 and WP-009. No human has run any of them yet.
+  It checks the live site, so PR #1 must be merged first. Marking it ready and merging is a
+  user step. Before that, the user should run the manual browser checks from WP-007,
+  WP-008 and WP-009. No human has run any of them yet.
 - Decided 2026-11-29: keyboard focus dropping to `<body>` when Decode is disabled is left
   for a later polish package (see roadmap → Deferred). WP-009 left it alone.
 - Commands: `npm ci` · `npm run dev` · `npm test` · `npm run typecheck` · `npm run build`
