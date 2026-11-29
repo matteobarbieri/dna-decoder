@@ -1,0 +1,271 @@
+# Architecture — DNA Decoder
+
+> How the thing is built. Written before the first package, updated whenever a package
+> changes the shape of the system. Intent lives in `docs/product.md`; this file is the how.
+
+## Stack
+
+- **Language / runtime:** TypeScript (`strict`), running in the browser. Node ≥ 22.12 for
+  tooling (`.nvmrc` pins the major version used locally and in CI).
+- **Build:** Vite, configured as a multi-page app (two HTML entry points, `appType: 'mpa'`).
+  No UI framework: plain DOM APIs.
+- **Tests:** Vitest. The default environment is `node`. DOM tests opt in per file with a
+  `// @vitest-environment jsdom` comment (jsdom is added by WP-004).
+- **Fonts:** self-hosted through `@fontsource/*` npm packages (added by WP-008). No CDN.
+- **Package manager:** npm. `package-lock.json` is committed and CI uses `npm ci`.
+- **Hosting:** GitHub Pages, deployed by a GitHub Actions workflow on every push to `main`.
+- **Lint / format:** none in v1. `tsc --noEmit` in strict mode is the static gate.
+
+## Layout
+
+The target shape. Files appear as their packages land (package in brackets).
+
+```
+index.html                    Encode page — the site entry, served at <base>          [001]
+decode/index.html             Decode page — served at <base>decode/                   [001]
+vite.config.ts                MPA inputs, base path from BASE_PATH, Vitest config     [001]
+tsconfig.json                                                                         [001]
+package.json, package-lock.json                                                       [001]
+.nvmrc                        Node major version, used by CI too                      [001]
+.github/workflows/deploy.yml  test + build + deploy to GitHub Pages                   [002]
+README.md                     what it is, live URL, commands                          [010]
+src/
+  entry-encode.ts             page entry: imports styles, calls mountEncodePage       [001]
+  entry-decode.ts             page entry: imports styles, calls mountDecodePage       [001]
+  site.test.ts                static checks on both HTML files (nav, shared IDs)      [001]
+  codec/                      PURE: no DOM, no user-facing wording
+    windows1252.ts            byte <-> character table, supported set                 [003]
+    codec.ts                  encode() / decode()                                     [003]
+    codec.test.ts                                                                     [003]
+  ui/                         DOM-facing helpers shared by both pages
+    dom.ts                    typed element lookup that throws if an ID is missing    [004]
+    messages.ts               codec errors -> plain-English sentences                 [004]
+    reveal.ts                 letter-by-letter reveal: timing maths + controller      [006]
+    decode-animation.ts       the ONLY reference to the animation asset; show/hide    [009]
+  pages/
+    encode.ts                 mountEncodePage(doc): wires the Encode page             [004]
+    decode.ts                 mountDecodePage(doc, options?): wires the Decode page   [005]
+    encode.test.ts, decode.test.ts   jsdom wiring tests against the real HTML         [004/005]
+  test/
+    load-page.ts              test helper: load an HTML file into the jsdom document  [004]
+  styles/
+    index.css                 imports the files below, in order                       [007]
+    base.css                  reset, box-sizing, page container                       [007]
+    layout.css                grid, phone stacking, middle-area size                  [007]
+    theme.css                 palette, fonts, pixel borders, button and nav look      [008]
+  assets/
+    decode-animation.svg      placeholder spinner — the gif swap target               [009]
+```
+
+## Pages and shared markup
+
+Two real HTML pages, so each has its own URL and the site opens on Encode:
+
+| Page | Source file | URL |
+|---|---|---|
+| Encode | `index.html` | `<base>` |
+| Decode | `decode/index.html` | `<base>decode/` |
+
+Both pages have the **same structure and element IDs**. Source order equals the phone
+stacking order, so the phone layout needs no reordering:
+
+```
+<header> site name + <nav> (Encode | Decode)
+<main>
+  <h1>
+  <div class="workspace">                       ← the grid (WP-007)
+    <section class="pane pane-input">  label, #input, #action, #error
+    <div id="middle">
+    <section class="pane pane-output"> label, #output
+```
+
+| ID | Element | Notes |
+|---|---|---|
+| — | `<nav>` | Two links, Encode and Decode. The current page's link has `aria-current="page"`. |
+| `input` | `<textarea>` with a `<label>` | Left box. `aria-describedby="error"`. |
+| `action` | `<button type="button">` | Directly under `#input`. Text: "Encode" / "Decode". |
+| `error` | `<p role="alert">` | Under the button. Empty and `hidden` when there is no error. |
+| `middle` | `<div>` | Between the panes. The decode animation goes here (Decode page only). |
+| `output` | `<textarea readonly>` with a `<label>` | Right box. |
+
+The `.pane` wrappers are the grid items. Anything added under a box goes **inside** its
+pane, never directly into `.workspace`.
+
+`src/site.test.ts` asserts that both HTML files contain every shared ID. When the shared
+structure changes, change **both** files in the same package. Extras that attach to a box
+(the Copy button and counters in Phase 5) are inserted by a TS helper into the box's
+`.pane` instead, so both pages get them from one place without duplicating markup.
+
+**Links and asset paths.**
+- Nav links are **relative** so they work under any base path. Encode page: `./` and
+  `decode/`. Decode page: `../` and `./`. Never write root-absolute hrefs such as
+  `/decode/` in markup: they break on a GitHub project page.
+- Script and stylesheet references in HTML use Vite's root-absolute form
+  (`<script type="module" src="/src/entry-encode.ts">`). Vite rewrites these with the base
+  at build time.
+- `appType: 'mpa'` stops the dev server from silently serving the Encode page for unknown
+  paths.
+
+## Module boundaries
+
+Dependency direction: `entry-* → pages → ui → codec`. Codec never imports from `ui/` or
+`pages/`, and never touches `document` or `window`.
+
+Codec public API (`src/codec/codec.ts`) — this is the contract UI code is written against:
+
+```ts
+export type EncodeError = { kind: 'unsupported-chars'; chars: string[] };
+export type DecodeError =
+  | { kind: 'invalid-letters'; chars: string[] }
+  | { kind: 'bad-length'; length: number }
+  | { kind: 'unsupported-groups'; groups: string[] };
+export type EncodeResult = { ok: true; dna: string } | { ok: false; error: EncodeError };
+export type DecodeResult = { ok: true; text: string } | { ok: false; error: DecodeError };
+
+export function encode(text: string): EncodeResult;
+export function decode(dna: string): DecodeResult;
+```
+
+Codec rules:
+- Never throws on bad user input; returns `ok: false`. Encoding is all-or-nothing: if any
+  character is unsupported, no DNA is returned.
+- `chars` and `groups` are **distinct, in first-seen order**. `chars` entries are whole
+  Unicode code points (iterate with `for…of` / `Array.from`), so an emoji is one entry,
+  never half a surrogate pair. `groups` are uppercase 4-letter groups.
+- `encode` NFC-normalises its input first, so a decomposed `e` + combining accent encodes
+  as `è`. Output is one continuous uppercase string.
+- `decode` removes all whitespace (`/\s/`) and uppercases before checking. Checks run in
+  this order and only the first failure is reported: invalid letters → bad length (the
+  `length` reported is the letter count after whitespace removal) → unsupported groups.
+- Empty input is valid: `encode('')` gives `''`; `decode('  \n')` gives `''`.
+
+UI rules:
+- `src/ui/messages.ts` owns all user-facing wording. Pages own DOM wiring. Pages call
+  codec and messages; nothing else formats text for users.
+- Page modules export a `mount…Page(doc)` function and do not run anything on import;
+  the `entry-*.ts` files import the styles and call it. Tests import the page modules.
+
+## Data model: the encoding rule
+
+Fixed. See "The encoding rule" in `docs/product.md`. Never change the mapping or charset.
+
+- character → Windows-1252 byte → four 2-bit pairs, most significant first →
+  `A=00 C=01 G=10 T=11`. Four bases per character.
+- **Supported bytes (220 in total):** `0x09`, `0x0A`, `0x20–0x7E`, and `0x80–0xFF` except
+  the five unused slots `0x81 0x8D 0x8F 0x90 0x9D`. This includes `0xA0` (no-break space)
+  and `0xAD` (soft hyphen), which are printable Windows-1252 characters rather than control
+  characters. It excludes `0x7F` and every other control byte.
+- The `0x80–0x9F` table is hand-written (WP-003 lists it). Do not use
+  `TextDecoder('windows-1252')`: it maps the five unused bytes to C1 control characters,
+  and browsers have no Windows-1252 encoder.
+
+## Decode reveal
+
+- Lives in `src/ui/reveal.ts`. Constants: `CHAR_DELAY_MS = 50`, `MIN_REVEAL_MS = 1000`,
+  `MAX_REVEAL_MS = 5000`. For a non-empty message, total duration =
+  `clamp(length × CHAR_DELAY_MS, MIN_REVEAL_MS, MAX_REVEAL_MS)`, with the characters
+  spread evenly over it (so `Ciao` takes 1 s at 250 ms per character). The minimum keeps
+  the animation visible for short messages. These are the spec's starting values and are
+  tuned by eye. Changing them is a one-line edit.
+- **Time-based, not tick-based.** Each frame computes how many characters should be
+  visible from the elapsed time, so the cap holds for any length. Long messages show
+  several characters per frame.
+- The clock and scheduler are injectable (`now`, `schedule`; the defaults are
+  `performance.now` and `requestAnimationFrame`). Tests drive the reveal with a fake clock.
+  `mountDecodePage(doc, options?)` passes them through.
+- While a reveal runs: `#output` is cleared and then filled progressively, `#action` is
+  `disabled`, `#output` has `aria-busy="true"`, and the animation is shown in `#middle`.
+  When it finishes, all of these are reverted.
+
+## Decode animation slot and the gif swap
+
+- The animation is `src/assets/decode-animation.svg`, a pixel-style placeholder spinner
+  that animates itself (CSS or SMIL inside the SVG, no script). It is referenced in
+  **exactly one line**: the import at the top of `src/ui/decode-animation.ts`.
+- It renders as an `<img alt="Decoding…">` inside `#middle`. The CSS variable `--anim-size`
+  in `src/styles/layout.css` sizes it (default `128px`), with `object-fit: contain` and
+  `image-rendering: pixelated` so a pixel-art gif scales crisply.
+
+**To swap in the final gif:**
+
+1. Add the gif as `src/assets/decode-animation.gif` and delete
+   `src/assets/decode-animation.svg`.
+2. In `src/ui/decode-animation.ts`, change the import line from `decode-animation.svg` to
+   `decode-animation.gif`.
+3. Run `npm test && npm run build`, then decode something in `npm run dev` to see it.
+
+Optional: if the gif is not roughly square or not about 96–128 px, adjust `--anim-size` in
+`src/styles/layout.css`. WP-009 rehearses this procedure with a throwaway gif and corrects
+this section if anything differs.
+
+## Deploy
+
+- `vite.config.ts` sets `base` from the `BASE_PATH` environment variable, defaulting to `/`.
+  Local dev therefore runs at `/`, and the production build gets the project-page prefix.
+- `.github/workflows/deploy.yml` (WP-002) runs on push to `main` and on manual dispatch:
+  checkout → setup-node (version from `.nvmrc`, npm cache) → `npm ci` → `npm test` →
+  `npm run build` with `BASE_PATH=/<repo-name>/` (taken from the repository name, so
+  renaming the repo needs no code change) → upload `dist/` → `actions/deploy-pages`.
+- **One-time human setup:** create the GitHub repository, push `main`, then set
+  Settings → Pages → Source to **GitHub Actions**. Agents never create repos or push.
+- **Live URL:** `https://<user>.github.io/<repo>/` (WP-002 records the real one here).
+- **Check the production base path locally:**
+  `BASE_PATH=/dna-decoder/ npm run build && BASE_PATH=/dna-decoder/ npm run preview`, then
+  open `http://localhost:4173/dna-decoder/`.
+- With a custom domain or a user page (`<user>.github.io`), set `BASE_PATH` to `/` in the
+  workflow.
+
+## Conventions
+
+- TypeScript `strict`, ES modules, named exports. Default exports only where a tool needs
+  them (e.g. `vite.config.ts`). No `any` without a comment saying why.
+- File names are kebab-case. Tests sit next to their source as `*.test.ts`.
+- DOM lookups go through `src/ui/dom.ts`, which throws a clear error naming any missing ID.
+  Never use non-null assertions (`!`) on lookups.
+- User-facing text is plain, friendly English, with no jargon such as "byte",
+  "Windows-1252" or "invalid input". All error wording lives in `src/ui/messages.ts`.
+- Characters that are invisible on their own (control, format, and whitespace characters
+  other than a plain space) are shown in messages as `U+XXXX`.
+- Errors **never** modify `#input`. On an error, `#output` is cleared so a stale result
+  can't be mistaken for the new one.
+- Text areas use a font size of at least 16px, which stops iOS Safari zooming on focus.
+- CSS: plain CSS files under `src/styles/`. Palette and sizes are custom properties. No
+  `border-radius` (pixel look). Class names are kebab-case. Style by ID only for the
+  shared IDs above.
+- No runtime dependencies except fonts. If a package seems to need one, raise it as an
+  open question first.
+- Testing split: codec and timing logic are unit-tested in the `node` environment. Page
+  wiring is tested in jsdom against the real HTML files, loaded by `src/test/load-page.ts`.
+  Visual and layout checks are manual, and packages mark them `(manual)`.
+
+## Key decisions
+
+| Decision | Choice | Why |
+|---|---|---|
+| Page structure | `index.html` (Encode) at the root, `decode/index.html` | Each page has its own bookmarkable URL. The site opens on Encode. `/decode/` works on Pages with no rewrites. |
+| Shared markup | Static HTML duplicated in both pages, guarded by `site.test.ts` | With only two pages, a templating step isn't worth it. Static markup renders before JS runs. |
+| Base path | `BASE_PATH` env var, set by the workflow from the repo name | Works for a project page whatever the repo is called. Dev stays at `/`. |
+| Nav links | Relative hrefs | Work under any base path, in dev, preview and production. |
+| Codec errors | Structured results; wording in `ui/messages.ts` | The codec stays pure and exhaustively testable. Wording can change without touching the rule. |
+| Charset table | Hand-written Windows-1252 table | Browsers have no Windows-1252 encoder, and `TextDecoder` maps the unused bytes to controls. |
+| Normalisation | NFC before encoding | Accents typed or pasted in decomposed form still encode instead of being rejected. |
+| Reveal timing | Time-based, with an injected clock | The cap holds for any length, and tests are deterministic. |
+| Animation asset | Self-animating SVG imported in one line | Gif swap = replace one file + change one import line (product requirement). |
+| Fonts | Self-hosted via `@fontsource` | No third-party requests. Fonts are bundled under the base path. |
+| Testing | Vitest (node + jsdom); no browser e2e | Proportionate for a two-page static site. Layout and look are checked by hand, on real phones at launch. |
+| Lint | None; `tsc` strict | Minimal tooling for a small codebase. |
+| Deploy early | WP-002, straight after the skeleton | Catches base-path mistakes before any UI exists, and gives a real URL for phone checks. |
+
+## How to run it
+
+> Commands are **set by WP-001**. It confirms or corrects this block and mirrors it into
+> the Commands section of `CLAUDE.md`.
+
+```bash
+npm install          # install dependencies (CI uses: npm ci)
+npm run dev          # dev server: Encode at http://localhost:5173/, Decode at /decode/
+npm test             # Vitest, single run
+npm run typecheck    # tsc --noEmit
+npm run build        # typecheck + production build into dist/
+npm run preview      # serve dist/ locally (honours BASE_PATH)
+```
