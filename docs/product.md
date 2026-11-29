@@ -36,7 +36,9 @@ in this order: input box, button, middle area, output box.
 no animation, as one continuous uppercase string. If the message contains characters that
 can't be encoded (emoji, non-Latin scripts), nothing is encoded. A friendly error appears
 instead, listing each offending character once, e.g. *"These characters can't be encoded:
-😀 ✓"*. The user's input is left untouched so they can fix it.
+😀 ✓"*. With only one offending character the wording is singular (*"This character
+can't be encoded: 😀"*); decode errors follow the same rule. The user's input is left
+untouched so they can fix it.
 
 **Decoding.** The user pastes a DNA sequence into the left box and presses **Decode**. The
 input is checked first. If it's invalid (letters other than A/C/G/T, a length that isn't a

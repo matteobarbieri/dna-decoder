@@ -8,7 +8,12 @@ type PageSpec = {
   file: string;
   nav: NavLink[];
   entry: string;
+  /** Element IDs the page must contain, each exactly once. */
+  ids: readonly string[];
 };
+
+/** The IDs both pages share (see "Pages and shared markup" in docs/architecture.md). */
+const SHARED_IDS = ['input', 'action', 'error', 'middle', 'output'] as const;
 
 const pages: PageSpec[] = [
   {
@@ -19,6 +24,7 @@ const pages: PageSpec[] = [
       { text: 'Decode', href: 'decode/', current: undefined },
     ],
     entry: '/src/entry-encode.ts',
+    ids: SHARED_IDS,
   },
   {
     name: 'Decode',
@@ -28,6 +34,8 @@ const pages: PageSpec[] = [
       { text: 'Decode', href: './', current: 'page' },
     ],
     entry: '/src/entry-decode.ts',
+    // WP-005 adds the shared markup to the Decode page and sets this to SHARED_IDS.
+    ids: [],
   },
 ];
 
@@ -59,13 +67,19 @@ function navLinks(nav: string): NavLink[] {
   });
 }
 
+function elementIds(html: string): string[] {
+  return Array.from(html.matchAll(/<[a-zA-Z][\w-]*\b([^>]*)>/g), (match) =>
+    parseAttributes(match[1]).get('id'),
+  ).filter((id): id is string => id !== undefined);
+}
+
 function moduleScriptSources(html: string): string[] {
   return Array.from(html.matchAll(/<script\b([^>]*)>/g), (match) => parseAttributes(match[1]))
     .filter((attributes) => attributes.get('type') === 'module')
     .map((attributes) => attributes.get('src') ?? '');
 }
 
-describe.each(pages)('$name page ($file)', ({ file, nav, entry }) => {
+describe.each(pages)('$name page ($file)', ({ file, nav, entry, ids }) => {
   const html = readPage(file);
 
   it('has exactly one <nav>', () => {
@@ -82,6 +96,13 @@ describe.each(pages)('$name page ($file)', ({ file, nav, entry }) => {
     const current = navLinks(block ?? '').filter((link) => link.current !== undefined);
     expect(current).toHaveLength(1);
     expect(current[0]?.current).toBe('page');
+  });
+
+  it.skipIf(ids.length === 0)('contains each shared element ID exactly once', () => {
+    const found = elementIds(html);
+    expect(ids.map((id) => ({ id, count: found.filter((other) => other === id).length }))).toEqual(
+      ids.map((id) => ({ id, count: 1 })),
+    );
   });
 
   it('loads its entry file as a module script', () => {

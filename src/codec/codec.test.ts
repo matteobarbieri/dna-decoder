@@ -117,7 +117,7 @@ describe('encode rejections', () => {
   it.each([
     { name: 'Cyrillic', text: 'Привет', chars: ['П', 'р', 'и', 'в', 'е', 'т'] },
     // Γειά with a precomposed ά (U+03AC), written as escapes so the source is unambiguous.
-    { name: 'Greek', text: 'Γειά', chars: ['Γ', 'ε', 'ι', 'ά'] },
+    { name: 'Greek', text: '\u0393\u03b5\u03b9\u03ac', chars: ['Γ', 'ε', 'ι', 'ά'] },
     { name: 'Chinese', text: '你好', chars: ['你', '好'] },
   ])('rejects $name', ({ text, chars }) => {
     expect(encode(text)).toEqual({ ok: false, error: { kind: 'unsupported-chars', chars } });
@@ -208,8 +208,8 @@ describe('decode tolerance', () => {
 
 describe('NFC normalisation', () => {
   it('encodes e + combining grave (U+0300) like precomposed è (U+00E8)', () => {
-    const decomposed = encode('è');
-    expect(decomposed).toEqual(encode('è'));
+    const decomposed = encode('e\u0300');
+    expect(decomposed).toEqual(encode('\u00e8'));
     expect(decomposed).toEqual({ ok: true, dna: 'TGGA' });
   });
 });

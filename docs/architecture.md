@@ -10,7 +10,7 @@
 - **Build:** Vite, configured as a multi-page app (two HTML entry points, `appType: 'mpa'`).
   No UI framework: plain DOM APIs.
 - **Tests:** Vitest. The default environment is `node`. DOM tests opt in per file with a
-  `// @vitest-environment jsdom` comment (jsdom is added by WP-004).
+  `// @vitest-environment jsdom` comment (jsdom 31, a devDependency added by WP-004).
 - **Fonts:** self-hosted through `@fontsource/*` npm packages (added by WP-008). No CDN.
 - **Package manager:** npm. `package-lock.json` is committed and CI uses `npm ci`.
 - **Hosting:** GitHub Pages, deployed by a GitHub Actions workflow on every push to `main`.
@@ -255,8 +255,13 @@ this section if anything differs.
 - No runtime dependencies except fonts. If a package seems to need one, raise it as an
   open question first.
 - Testing split: codec and timing logic are unit-tested in the `node` environment. Page
-  wiring is tested in jsdom against the real HTML files, loaded by `src/test/load-page.ts`.
-  Visual and layout checks are manual, and packages mark them `(manual)`.
+  wiring is tested in jsdom against the real HTML files, loaded by `src/test/load-page.ts`
+  (`loadPage('index.html')` or `loadPage('decode/index.html')`; it strips `<script>`s, so
+  tests call `mount…Page(document)` themselves). Visual and layout checks are manual, and
+  packages mark them `(manual)`.
+- In jsdom test files, don't build file paths with `new URL(…, import.meta.url)`: the global
+  `URL` there is not Node's and resolves to an `http:` URL that `node:fs` rejects. Use
+  `node:path` + `fileURLToPath`, as `load-page.ts` does.
 
 ## Key decisions
 

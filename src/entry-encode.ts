@@ -1,3 +1,4 @@
-// Placeholder entry for the Encode page. WP-004 replaces this body with
-// the styles import and a call to mountEncodePage.
-document.documentElement.dataset.page = 'encode';
+// Entry for the Encode page. Styles are imported here once they exist (WP-007).
+import { mountEncodePage } from './pages/encode';
+
+mountEncodePage(document);

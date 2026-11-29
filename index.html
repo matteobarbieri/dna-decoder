@@ -15,6 +15,19 @@
     </header>
     <main>
       <h1>Encode</h1>
+      <div class="workspace">
+        <section class="pane pane-input">
+          <label for="input">Your message</label>
+          <textarea id="input" placeholder="Type or paste your message…" aria-describedby="error"></textarea>
+          <button id="action" type="button">Encode</button>
+          <p id="error" role="alert" hidden></p>
+        </section>
+        <div id="middle"></div>
+        <section class="pane pane-output">
+          <label for="output">DNA</label>
+          <textarea id="output" readonly></textarea>
+        </section>
+      </div>
     </main>
     <script type="module" src="/src/entry-encode.ts"></script>
   </body>
