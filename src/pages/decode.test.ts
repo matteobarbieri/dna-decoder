@@ -14,7 +14,23 @@ function elements() {
     action: getById(document, 'action', HTMLButtonElement),
     error: getById(document, 'error', HTMLParagraphElement),
     output: getById(document, 'output', HTMLTextAreaElement),
+    middle: getById(document, 'middle', HTMLDivElement),
   };
+}
+
+/** Every decode animation `<img>` on the page, wherever it is. */
+function animations(): HTMLImageElement[] {
+  return Array.from(document.querySelectorAll('img.decode-animation'));
+}
+
+/** Exactly one decode animation is showing, and it sits in #middle. */
+function expectAnimationShowing(): void {
+  const shown = animations();
+  expect(shown).toHaveLength(1);
+  const [img] = shown;
+  expect(img.parentElement).toBe(elements().middle);
+  expect(img.alt).toBe('Decoding…');
+  expect(img.getAttribute('src')).toBeTruthy();
 }
 
 /** Pastes `text` into #input and presses the page's action button. */
@@ -39,12 +55,13 @@ describe('Decode page', () => {
     mountWithClock(clock);
   });
 
-  /** No reveal was started: nothing scheduled, button enabled, output not busy. */
+  /** No reveal is running: nothing scheduled, button enabled, output not busy, no animation. */
   function expectNoReveal(): void {
     const { action, output } = elements();
     expect(clock.pending()).toBe(0);
     expect(action.disabled).toBe(false);
     expect(output.hasAttribute('aria-busy')).toBe(false);
+    expect(animations()).toHaveLength(0);
   }
 
   it('starts with an empty output and a hidden, empty error', () => {
@@ -63,11 +80,13 @@ describe('Decode page', () => {
     expect(action.disabled).toBe(true);
     expect(output.getAttribute('aria-busy')).toBe('true');
     expect(error.hidden).toBe(true);
+    expectAnimationShowing();
 
     clock.runUntil(MIN_REVEAL_MS / 2);
     expect(output.value).toBe('Ci');
     expect(action.disabled).toBe(true);
     expect(output.getAttribute('aria-busy')).toBe('true');
+    expectAnimationShowing();
 
     clock.runUntil(MIN_REVEAL_MS);
     expect(output.value).toBe('Ciao');
@@ -75,6 +94,8 @@ describe('Decode page', () => {
     expect(output.hasAttribute('aria-busy')).toBe(false);
     expect(error.hidden).toBe(true);
     expect(clock.pending()).toBe(0);
+    expect(animations()).toHaveLength(0);
+    expect(elements().middle.childElementCount).toBe(0);
   });
 
   it('ignores whitespace and case', () => {
@@ -88,8 +109,10 @@ describe('Decode page', () => {
     clock.runToEnd();
     submit('CAATCGGC');
     expect(elements().output.value).toBe('');
+    expectAnimationShowing();
     clock.runToEnd();
     expect(elements().output.value).toBe('Ci');
+    expectNoReveal();
   });
 
   it('shows the invalid-letters message, keeps the input and clears the output', () => {

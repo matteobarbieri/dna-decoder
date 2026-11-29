@@ -40,7 +40,7 @@ placeholder spinner in a gif-ready slot.
 |---|---|---|---|
 | WP-007 | Responsive layout (`WP-007-responsive-layout.md`) | done | WP-005 |
 | WP-008 | Pixel-art pastel theme (`WP-008-pixel-theme.md`) | done | WP-007 |
-| WP-009 | Middle area: placeholder spinner and gif slot (`WP-009-decode-animation-slot.md`) | todo | WP-006, WP-008 |
+| WP-009 | Middle area: placeholder spinner and gif slot (`WP-009-decode-animation-slot.md`) | done | WP-006, WP-008 |
 
 ## Phase 4 — Launch
 
@@ -70,6 +70,10 @@ actually landed before starting it.
 - **Swap in the final decode gif.** This happens when Matteo provides the gif. It is a file
   swap, following the procedure in `docs/architecture.md`. It only becomes a package if the
   gif's size or aspect ratio forces layout changes.
+- **Keyboard focus after Decode** (accessibility, found in WP-006). Disabling the focused
+  Decode button during the reveal drops keyboard focus to `<body>`, so keyboard users
+  must tab back after every decode. The user chose (2026-11-29) to fix it in a later polish
+  package rather than in WP-009. It touches `mountDecodePage`'s disable/enable path.
 - **Browser end-to-end tests** (e.g. Playwright). Only worth adding if the manual
   layout checks become a burden.
 - Dark mode, translations, and characters outside Windows-1252 are non-goals in

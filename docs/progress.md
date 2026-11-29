@@ -5,89 +5,73 @@
 
 ## Current state
 
-- Phase: 3 — Look and feel (in progress, 2 of 3 done). Phases 1 and 2 are done.
+- Phase: 3 — Look and feel is done. Phase 4 (Launch) is next. Phases 1–3 are done.
 - In progress: none.
-- Done: WP-001 to WP-008. The site is live at https://matteobarbieri.github.io/dna-decoder/
+- Done: WP-001 to WP-009. The site is live at https://matteobarbieri.github.io/dna-decoder/
   and redeploys on every push to `main`. WP-003 to WP-008 are committed on
-  `feat/wp-001-skeleton` (no upstream), not merged or pushed, so the live site lacks them.
-- Next up: WP-009 Middle area: placeholder spinner and gif slot
-  (`docs/packages/WP-009-decode-animation-slot.md`). First, the user should look at WP-007's
-  and WP-008's manual checks in a real browser (see the entries below).
+  `feat/wp-001-skeleton` (no upstream). WP-009 is not committed yet. None of it is merged
+  or pushed, so the live site lacks them.
+- Next up: WP-010 Launch check on the live site (`docs/packages/WP-010-launch-check.md`).
+  It checks the live site, so WP-003 to WP-009 must reach `main` first. Committing, pushing
+  and merging is a user step. Before that, the user should run the manual browser checks
+  from WP-007, WP-008 and WP-009. No human has run any of them yet.
+- Decided 2026-11-29: keyboard focus dropping to `<body>` when Decode is disabled is left
+  for a later polish package (see roadmap → Deferred). WP-009 left it alone.
 - Commands: `npm ci` · `npm run dev` · `npm test` · `npm run typecheck` · `npm run build`
   · `npm run preview` (Node 22).
 
 ---
 
-## 2026-11-29 — WP-008 Pixel-art pastel theme — done
+## 2026-11-29 — WP-009 Middle area: placeholder spinner and gif slot — done
 
-Self-hosted fonts and a pastel pixel theme. Fonts: `@fontsource/press-start-2p` for headings,
-nav, labels and buttons, and `@fontsource/vt323` for body, text areas and `#error`; both
-5.3.0. New files: `src/styles/fonts.css` (hand-written `@font-face`, latin and latin-ext,
-woff2 only) and `src/styles/theme.css`. `index.css` imports them after `layout.css`.
-No HTML changes.
-
-Acceptance:
-- `npm test` (144 passed), typecheck, build and the `BASE_PATH` woff2 listing pass. The
-  built CSS points to 4 woff2 files under `/dna-decoder/assets/`, and the external-font grep
-  prints nothing. The reviewer re-ran all of these.
-- The four manual checks have **not yet been run by a human**. The reviewer ran them in
-  headless Chrome on macOS and all held:
-  - Glyphs: VT323 draws 119 of the 121 test characters. ‡ and ‰ fall back to Menlo.
-  - Contrast: all text is at least 4.5:1 (the lowest is the disabled button at 4.61:1).
-    Every ratio is recomputed and listed in the package notes.
-  - No horizontal scroll at 375px or 320px.
-  - The disabled Decode button is clearly different (grey, flat, `not-allowed`).
-  - Not checked: iOS Safari, Android, Firefox, Windows (Consolas fallback).
-
-Deviations:
-- `fonts.css` replaces @fontsource's subset CSS. Those files have no `unicode-range`, so
-  every page would download both subsets.
-- latin-ext is needed for ƒ Š Ž š ž Ÿ †, but it only downloads when one of those
-  characters is shown.
-- Theme spacing is vertical rhythm only (`margin-block` and header padding), plus a flex
-  row for the nav tabs. The reviewer confirmed the grid, panes and `#middle` are untouched.
-- Body and error text use VT323, not the pixel font, so they stay readable.
-- New "Fonts and theme" section in `docs/architecture.md`.
-
-FOR-NEXT notes for WP-009 are in WP-008's Completion notes. In short:
-- The spinner is an `<img>` SVG, so it can't read CSS variables. Hard-code the palette hex
-  values in it.
-- `--px` (4px) is the pixel unit.
-- A new bordered element must be added to the shared box-shadow selector in `theme.css`.
-
-Next: WP-009.
-
-## 2026-11-29 — WP-007 Responsive layout — done
-
-A shared, mobile-first layout in `src/styles/` (`index.css` imports `base.css`, then
-`layout.css`). Both entry files import it, and the HTML is unchanged. From 720px wide it is
-a three-column grid with a 160px middle column derived from `--anim-size`. Below 720px it is
-one column in source order.
+A placeholder spinner, `src/assets/decode-animation.svg`: a ring of pixel squares animated
+inside the SVG, with the palette hex values hard-coded. `src/ui/decode-animation.ts` holds
+the only reference to the asset. It shows the spinner in `#middle` when a reveal starts and
+removes it in `onDone`. The idle arrow is CSS only (`#middle:empty::before` in `theme.css`)
+and shows at desktop widths only.
 
 Acceptance:
-- `npm test` (144 passed), typecheck and build pass. The reviewer re-ran all three. The
-  built CSS gets the base path.
-- The four devtools checks have **not yet been run by a human**. The reviewer measured them
-  on the built site in headless Chrome, at 1280px and at 375px and 320px (sized iframes), and
-  every criterion held: no horizontal overflow with 2000 DNA characters or a long error, and
-  16px text areas. That is Chrome only, not iOS Safari.
+- `npm test` (144 passed), typecheck, build and the one-reference grep (prints `1`) pass.
+  The new assertions catch breakage: removing the show call fails 2 tests and removing the
+  hide call fails 3. The reviewer re-ran all of these.
+- The gif-swap rehearsal passed and left no trace. The reviewer confirmed byte-identical
+  files and an unchanged `git status`. The 43-byte gif is inlined as a data URL. With
+  `--assetsInlineLimit 0`, it lands in `dist/assets/` under the base path.
+- The two manual checks have **not yet been run by a human**. Both agents ran them in
+  headless Chrome (1280px and 375px, on the dev server and on a base-path preview build),
+  and every criterion held. Not checked: Safari, Firefox, real phones.
 
 Deviations:
-- Small structural extras: a `[hidden]` rule, `text-size-adjust`, `overflow-wrap` on
-  `.pane`, and `#error { margin: 0 }`.
-- A Conventions bullet in architecture.md.
-- Decided before the run: stylesheets are imported from the entry TS files, not linked
-  in HTML.
+- The "Decoding…" alt text is a constant in `decode-animation.ts`, not in `messages.ts`.
+  This exception is recorded in `docs/architecture.md`.
+- `showDecodeAnimation` does nothing if the spinner is already showing.
+- `docs/architecture.md` gained more than the gif-swap fix: the show/hide API, notes on the
+  SVG and on inlining, and an "Idle arrow" bullet. The reviewer found it accurate.
 
-Notes:
+FOR-NEXT notes are in WP-009's Completion notes. In short:
+- `#middle` must stay exactly `<div id="middle"></div>`, with no whitespace inside, in both
+  HTML files. Otherwise the idle arrow never shows.
+- Comments inside the SVG must never contain `--`, or the image fails to load.
+
+Next: WP-010.
+
+## Phase 3 — Look and feel — done (2026-11-29)
+
+Three packages: a responsive layout (WP-007: three columns from 720px, stacked below), a
+pixel-art pastel theme with self-hosted Press Start 2P and VT323 fonts (WP-008), and the
+spinner slot (WP-009). All were reviewer-verified, and `npm test` passes (144 tests). The
+manual checks for all three ran only in headless Chrome, so **a human still needs to run
+them**. Details, deviations and FOR-NEXT notes are in each package's Completion notes.
+
+Carried forward:
 - Safari before 16.4 ignores the minified `(width>=720px)` query, so it shows the stacked
   layout on desktop. That layout still works.
-- On phones an empty middle area leaves a 32px gap between the input and the output.
-
-FOR-NEXT notes for WP-008 and WP-009 are in WP-007's Completion notes. One example: never set
-a text area's font size below 16px, and don't use the `font:` shorthand on text areas.
-
-Next: WP-008.
+- VT323 lacks ‡ and ‰. Those two fall back to the system monospace font.
+- Never set a text area's font size below 16px, and don't use the `font:` shorthand on text
+  areas. A new bordered element must be added to the shared box-shadow selector in
+  `theme.css`.
+- `fonts.css` replaces @fontsource's subset CSS to keep `unicode-range`, so the latin-ext
+  fonts only download when a character needs them.
 
 ## Phase 2 — Working encoder and decoder — done (2026-11-29)
 
@@ -122,11 +106,13 @@ over-broad grep). When writing later checks, expect that kind of mistake.
 
 ## Open questions
 
-- **Keyboard focus after Decode (from WP-006, accessibility):** disabling the focused
-  **Decode** button during the reveal drops keyboard focus to `<body>` in most browsers, so
-  keyboard users must tab back after every decode. WP-008 didn't take it on, because it
-  wasn't in its deliverables. Fix it in WP-009 (which already edits `mountDecodePage`'s
-  disable/enable path) or a polish package, or accept it?
+- **Phone layout shift during a decode (from WP-009, polish/product call):** below 720px,
+  `#middle` grows from 0 to 128px when the spinner appears. The output box drops about
+  128px and jumps back up when the reveal ends. The WP-007 layout works this way by design.
+  Reserve the space, overlay the spinner, or accept it?
+- **Reduced motion (from WP-009, accessibility):** the spinner ignores
+  `prefers-reduced-motion` and runs at 8 steps a second. Show a static frame for
+  reduced-motion users in a polish package, or accept it?
 - **Decode error wording (from WP-005, product call):** (a) lowercase input is echoed in
   uppercase — `CAAX hello` gives "These don't belong: X H E L O"; (b) plain text pasted
   into the Decode box (e.g. `Ciao`) gives "These don't belong: I O" with no hint the user

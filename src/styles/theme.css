@@ -1,7 +1,7 @@
 /*
  * The pastel pixel-art look, shared by both pages (WP-008): palette, fonts, stepped
- * borders, and the button, nav and error looks. Placement and sizing stay in layout.css.
- * The @font-face rules are in fonts.css.
+ * borders, the button, nav and error looks, and the idle arrow in the middle area
+ * (WP-009). Placement and sizing stay in layout.css. The @font-face rules are in fonts.css.
  *
  * Contrast (WCAG, text on its background): ink on cream 13.8:1, on paper 14.4:1, on baby
  * blue 11.5:1, on mint 12.0:1, on butter 12.8:1, on pink 11.1:1, on lavender 10.9:1.
@@ -229,4 +229,42 @@ nav a[aria-current='page'] {
   font-family: var(--font-readable);
   font-size: var(--readable-text);
   line-height: 1.2;
+}
+
+/*
+ * ---- Idle arrow in the middle area (desktop only) ----
+ * A pixel-art arrow from the input box to the output box, drawn on an empty #middle by
+ * four solid background rectangles (the shaft and the three steps of the head) on a
+ * 7 × 5 grid of 8px pixels:
+ *
+ *   . . . . # . .
+ *   . . . . # # .
+ *   # # # # # # #
+ *   . . . . # # .
+ *   . . . . # . .
+ *
+ * `:empty` stops matching as soon as the decode animation's <img> is added, so the arrow
+ * gives way to the animation and comes back when the animation is removed. Below the
+ * breakpoint the idle middle area stays empty and takes no height (see layout.css).
+ */
+@media (min-width: 720px) {
+  #middle:empty::before {
+    --arrow-px: calc(2 * var(--px));
+    --arrow-fill: linear-gradient(var(--ink-soft) 0 0);
+    content: '';
+    width: calc(7 * var(--arrow-px));
+    height: calc(5 * var(--arrow-px));
+    background:
+      /* shaft: columns 1-4 of row 3 */
+      var(--arrow-fill) 0 calc(2 * var(--arrow-px)) / calc(4 * var(--arrow-px)) var(--arrow-px),
+      /* head: column 5, rows 1-5 */
+      var(--arrow-fill) calc(4 * var(--arrow-px)) 0 / var(--arrow-px) calc(5 * var(--arrow-px)),
+      /* head: column 6, rows 2-4 */
+      var(--arrow-fill) calc(5 * var(--arrow-px)) var(--arrow-px) / var(--arrow-px) calc(3 * var(--arrow-px)),
+      /* head: column 7, row 3 (the tip) */
+      var(--arrow-fill) calc(6 * var(--arrow-px)) calc(2 * var(--arrow-px)) / var(--arrow-px) var(--arrow-px);
+    background-repeat: no-repeat;
+    /* One --px down and right in pink, like the site name's drop shadow. */
+    filter: drop-shadow(var(--px) var(--px) 0 var(--pink-deep));
+  }
 }

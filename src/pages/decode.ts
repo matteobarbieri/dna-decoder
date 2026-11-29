@@ -1,4 +1,5 @@
 import { decode } from '../codec/codec';
+import { hideDecodeAnimation, showDecodeAnimation } from '../ui/decode-animation';
 import { getById } from '../ui/dom';
 import { decodeErrorMessage } from '../ui/messages';
 import { startReveal, type RevealTiming } from '../ui/reveal';
@@ -14,14 +15,16 @@ export type DecodePageOptions = RevealTiming;
  * decoded message into `#output` one character at a time, or shows why it can't in `#error`.
  * Throws straight away if any of those elements is missing.
  *
- * While the reveal runs, `#action` is disabled and `#output` has `aria-busy="true"`; both are
- * reverted when the last character appears. Invalid or blank input starts no reveal.
+ * While the reveal runs, `#action` is disabled, `#output` has `aria-busy="true"` and the
+ * decode animation shows in `#middle`; all three are reverted when the last character
+ * appears. Invalid or blank input starts no reveal, so it never shows the animation.
  */
 export function mountDecodePage(doc: Document, options: DecodePageOptions = {}): void {
   const input = getById(doc, 'input', HTMLTextAreaElement);
   const action = getById(doc, 'action', HTMLButtonElement);
   const error = getById(doc, 'error', HTMLParagraphElement);
   const output = getById(doc, 'output', HTMLTextAreaElement);
+  const middle = getById(doc, 'middle', HTMLDivElement);
 
   action.addEventListener('click', () => {
     const result = decode(input.value);
@@ -42,6 +45,7 @@ export function mountDecodePage(doc: Document, options: DecodePageOptions = {}):
 
     action.disabled = true;
     output.setAttribute('aria-busy', 'true');
+    showDecodeAnimation(middle);
     startReveal({
       text: result.text,
       now: options.now,
@@ -52,6 +56,7 @@ export function mountDecodePage(doc: Document, options: DecodePageOptions = {}):
       onDone: () => {
         action.disabled = false;
         output.removeAttribute('aria-busy');
+        hideDecodeAnimation(middle);
       },
     });
   });

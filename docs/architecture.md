@@ -208,21 +208,41 @@ Fixed. See "The encoding rule" in `docs/product.md`. Never change the mapping or
 - The animation is `src/assets/decode-animation.svg`, a pixel-style placeholder spinner
   that animates itself (CSS or SMIL inside the SVG, no script). It is referenced in
   **exactly one line**: the import at the top of `src/ui/decode-animation.ts`.
-- It renders as an `<img alt="Decoding…">` inside `#middle`. The CSS variable `--anim-size`
-  in `src/styles/layout.css` sizes it (default `128px`), with `object-fit: contain` and
-  `image-rendering: pixelated` so a pixel-art gif scales crisply.
+- It renders as an `<img class="decode-animation" alt="Decoding…">` inside `#middle`,
+  added by `showDecodeAnimation(middle)` and removed by `hideDecodeAnimation(middle)` (both
+  in `src/ui/decode-animation.ts`; show does nothing if it is already there). The alt text
+  lives in that module next to the asset, not in `messages.ts`, which holds error wording.
+  `mountDecodePage` calls show next to disabling `#action`, and hide in the reveal's
+  `onDone`. Invalid or blank input never shows it, and the Encode page never imports it.
+- The CSS variable `--anim-size` in `src/styles/layout.css` sizes it (default `128px`),
+  with `object-fit: contain` and `image-rendering: pixelated` so a pixel-art gif scales
+  crisply. `max-width: 100%` stops it overflowing a very narrow screen.
+- The placeholder SVG is a 32 × 32 `viewBox` (one unit = 4px at the default size, the
+  theme's `--px`) with `shape-rendering="crispEdges"`: a ring of eight notched pixel blocks
+  lit in turn by CSS keyframes (`step-end`, 125 ms per step). Its colours are hex values
+  copied from `theme.css`, because an `<img>` can't read CSS variables. It is XML, so a
+  comment inside it must not contain a double hyphen, or the image fails to load.
+- `decode.test.ts` checks that exactly one `img.decode-animation` sits in `#middle` during
+  a reveal and none before or after, and only that its `src` is non-empty, so the tests
+  pass with either the SVG or a gif.
+- Build output: Vite inlines assets under 4 KB into the JS as a data URL (the placeholder
+  SVG, and the throwaway gif in the rehearsal). Bigger files are emitted as
+  `dist/assets/decode-animation-<hash>.gif` and referenced with the base path prepended
+  (checked with `BASE_PATH=/dna-decoder/ npx vite build --assetsInlineLimit 0`). Both
+  work under GitHub Pages.
 
-**To swap in the final gif:**
+**To swap in the final gif** (rehearsed in WP-009 with a throwaway 1 × 1 gif; the steps
+worked as written):
 
 1. Add the gif as `src/assets/decode-animation.gif` and delete
    `src/assets/decode-animation.svg`.
 2. In `src/ui/decode-animation.ts`, change the import line from `decode-animation.svg` to
-   `decode-animation.gif`.
+   `decode-animation.gif`. Nothing else references the file (check with
+   `grep -rnE "decode-animation\.(svg|gif)" src --include='*.ts'`).
 3. Run `npm test && npm run build`, then decode something in `npm run dev` to see it.
 
 Optional: if the gif is not roughly square or not about 96–128 px, adjust `--anim-size` in
-`src/styles/layout.css`. WP-009 rehearses this procedure with a throwaway gif and corrects
-this section if anything differs.
+`src/styles/layout.css`.
 
 ## Fonts and theme
 
@@ -257,6 +277,14 @@ this section if anything differs.
   `:focus-visible`. Buttons: hover → butter; `:active` → shifts down by `--px` and loses
   its lip; `:disabled` → grey, grey edge, flat, sunk by `--px`, `cursor: not-allowed`.
   Nav: the `aria-current="page"` tab is pink and raised (has a lip).
+- **Idle arrow (WP-009).** At desktop widths (the 720px breakpoint, in `theme.css`),
+  `#middle:empty::before` draws a pixel arrow pointing from input to output: four solid
+  `linear-gradient` rectangles on a 7 × 5 grid of 8px pixels, in `--ink-soft` with a
+  `--px` pink drop shadow (`filter: drop-shadow`). `:empty` stops matching when the
+  animation `<img>` is added, so the arrow gives way to the animation with no JS. Both
+  pages show it. Below the breakpoint the idle `#middle` stays empty and has no height.
+  `#middle` in both HTML files must stay `<div id="middle"></div>` with no whitespace
+  inside, or `:empty` never matches.
 
 ## Deploy
 
