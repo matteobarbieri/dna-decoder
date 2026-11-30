@@ -6,11 +6,12 @@
 ## Current state
 
 - Phase: 4 — Launch is done, and v1 is live. Phase 5 (nice-to-haves, all optional) is next.
-- In progress: nothing. WP-018 (random lab table) and WP-019 (slower reveal) are done and
-  committed on the local branch `feat/lab-table-slower-reveal`, which is stacked on
-  `feat/decode-home-page` (WP-016, WP-017) → `feat/decode-paste-separator` (WP-015) →
-  `chore/wp-010-launch-check`. None of these are pushed yet.
-- Done: WP-001 to WP-010, and WP-015 to WP-019. The live site https://matteobarbieri.github.io/dna-decoder/
+- In progress: nothing. WP-020 (always-visible box scrollbars, output follows the reveal)
+  is done and committed on the local branch `feat/box-scrollbars-autoscroll`, which is
+  stacked on `feat/lab-table-slower-reveal` (WP-018, WP-019) → `feat/decode-home-page`
+  (WP-016, WP-017) → `feat/decode-paste-separator` (WP-015) → `chore/wp-010-launch-check`.
+  None of these are pushed yet.
+- Done: WP-001 to WP-010, and WP-015 to WP-020. The live site https://matteobarbieri.github.io/dna-decoder/
   serves the full app. It redeploys on every push to `main`.
 - **Not pushed:** WP-010's changes (README.md, a meta description on each page, docs) are
   committed on the local branch `chore/wp-010-launch-check`. To get the README and meta
@@ -25,6 +26,40 @@
   · `npm run preview` (Node 22).
 
 ---
+
+## 2026-11-30 — Box scrollbars and auto-scroll — WP-020 done
+
+New scope from the user: scrollbars in the boxes should always be visible, so a long text
+isn't missed, and the Decode output should scroll along as the reveal types.
+`product.md` was updated first. The orchestrator chose the defaults below without asking,
+and flagged them to the user:
+- `overflow-y: scroll`, so the track always shows and the text doesn't reflow when overflow
+  starts.
+- Following stops if the reader scrolls up, and resumes at the bottom.
+- No workaround for browsers that can't force a scrollbar (iOS Safari, Firefox on macOS
+  overlay mode).
+
+**What landed.**
+- A pixel scrollbar on `.pane textarea`, both boxes on both pages: 16px, lavender track,
+  pink bevelled thumb, butter on hover and drag. It is drawn with `::-webkit-scrollbar`.
+  Firefox gets `scrollbar-color` only inside `@supports not selector(::-webkit-scrollbar)`,
+  because of the Chrome 121 trap (see architecture.md → Scrollbars).
+- `src/ui/follow-scroll.ts` (`updateFollowing`). The reveal's `onUpdate` writes `#output`
+  through it, so the box sticks to the bottom unless the reader has scrolled up. It
+  restores the scroll position if setting `value` resets it.
+
+**Checks.** Reviewer PASS: 207 tests (17 new), typecheck and build pass. Mutation runs show
+the new tests catch a bypassed helper and a missing scroll restore. In headless Chrome at
+1280px and 390px:
+- both boxes show the 16px styled track before any scrolling, with no sideways scroll;
+- a 120-character reveal stayed pinned to the bottom on every frame;
+- scrolling up held the position, and scrolling back down resumed following.
+
+Headless Chrome only has classic scrollbars, so the macOS overlay case, Safari, Firefox and
+real phones are untested. The acceptance criterion for `border-radius` was wrong: its grep
+also matched an existing comment. It was reworded to check only added lines.
+
+The user checked it in `npm run dev` on a Mac ("checked, it works"), so WP-020 is `done`.
 
 ## 2026-11-30 — Lab table and slower reveal — WP-018 and WP-019 done
 

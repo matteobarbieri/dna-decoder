@@ -51,6 +51,8 @@ src/
     dom.ts                    typed element lookup that throws if an ID is missing    [004]
     messages.ts               codec errors -> plain-English sentences                 [004]
     reveal.ts                 letter-by-letter reveal: timing maths + controller      [006]
+    follow-scroll.ts          updateFollowing(): keep #output pinned to its bottom    [020]
+    follow-scroll.test.ts                                                             [020]
     decode-animation.ts       the ONLY reference to the animation asset; show/hide    [009]
     lab-table.ts              pick a random lab table tile and show it in .lab-table  [018]
     lab-table.test.ts                                                                 [018]
@@ -248,6 +250,16 @@ Fixed. See "The encoding rule" in `docs/product.md`. Never change the mapping or
 - While a reveal runs: `#output` is cleared and then filled progressively, `#action` is
   `disabled`, `#output` has `aria-busy="true"`, and the animation is shown in `#middle`.
   When it finishes, all of these are reverted.
+- **Following the text (WP-020).** `onUpdate` writes `#output` through
+  `updateFollowing(box, apply)` from `src/ui/follow-scroll.ts`. It notes whether the box is
+  at its bottom (`isAtBottom`, within `FOLLOW_TOLERANCE_PX` = 4px) and its `scrollTop`
+  before `apply()` sets the text. Afterwards it scrolls to the new bottom if the box was at
+  the bottom, and otherwise puts the old `scrollTop` back (some browsers reset a textarea's
+  scroll position when `value` is set). So a reader who scrolls up stays put, and following
+  resumes once they scroll back to the bottom. Each decode clears `#output` first, so every
+  reveal starts at the bottom, following. `box` is typed structurally (`ScrollBox`), so the
+  unit tests use plain objects; the jsdom page tests stub `scrollHeight`, `clientHeight`,
+  `scrollTop` and `value` on `#output`, because jsdom has no layout.
 
 ## Decode animation slot and the gif swap
 
@@ -319,6 +331,25 @@ Optional: if the gif is not roughly square or not about 96–128 px, adjust `--a
   layout space, so ringed elements get `margin-block` to clear them; sideways they reach
   4px into the page padding. Adding a new bordered control (e.g. the Copy button) means
   adding it to that selector list, or it is just a `button` and gets the look for free.
+- **Scrollbars (WP-020).** Both text areas on both pages always show a scrollbar:
+  `.pane textarea` has `overflow-y: scroll` (not `auto`, so the text width never changes
+  mid-reveal when the box starts to overflow). In Chrome, Edge and Safari it is drawn with
+  `::-webkit-scrollbar` rules on `.pane textarea`: 16px wide (`--px` × 4), a lavender track
+  split from the text by a `--px` ink line (an inset shadow; the `-corner` by the resize
+  handle matches), a pink thumb with ink caps and a button-style bevel from inset shadows
+  (a transparent left border plus `background-clip: padding-box` lets the ink line show
+  past it), butter on hover and drag, and no arrow buttons. Giving the scrollbar a width is
+  what turns off macOS overlay scrollbars. Firefox gets
+  `scrollbar-color: var(--pink-deep) var(--lavender)` instead, and that rule must stay inside
+  `@supports not selector(::-webkit-scrollbar)`. **The Chrome 121 trap:** since Chrome 121,
+  an element with `scrollbar-color` or `scrollbar-width` ignores its `::-webkit-scrollbar`
+  styles, and `scrollbar-color` is inherited, so neither property may reach the text areas
+  in Chromium (nor be set on an ancestor such as `html` or `body`). Browsers that can't be
+  forced: iOS Safari (always overlay) and Firefox on macOS with overlay scrollbars (it takes
+  the colours but still hides the bar until you scroll); there the browser's own scrollbar
+  is used. When checking scrollbars in headless Chrome through Puppeteer, drop its default
+  `--hide-scrollbars` flag and take plain viewport captures: full-page or
+  `captureBeyondViewport` captures leave the scrollbars out.
 - **The action button (WP-017).** `.actions button` (the Encode / Decode button only) uses
   `--pixel-text-large` (24px) and padding of `--px` × 5 by `--px` × 8 (20px × 32px; other
   buttons have 12px × 16px). Lip, bevel and states are the shared button ones. The site

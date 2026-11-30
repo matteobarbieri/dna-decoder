@@ -46,6 +46,56 @@ function mountWithClock(clock: FakeClock): void {
   mountDecodePage(document, { now: clock.now, schedule: clock.schedule });
 }
 
+/** One animation frame at 60 fps, for tests that step the reveal frame by frame. */
+const FRAME_MS = 16;
+
+/** The fake layout of `stubOutputLayout`: a 100px box, 20px lines of 4 characters each. */
+const BOX_PX = 100;
+const LINE_PX = 20;
+const CHARS_PER_LINE = 4;
+
+/**
+ * jsdom doesn't do layout, so this gives `output` a fake one: `clientHeight` is `BOX_PX`,
+ * `scrollHeight` grows with the text (never less than the box), and setting `scrollTop`
+ * clamps it to the scrollable range, as a browser does. Like some browsers, setting
+ * `value` also puts the scroll position back to the top.
+ */
+function stubOutputLayout(output: HTMLTextAreaElement): void {
+  const value = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value');
+  const getValue = value?.get;
+  const setValue = value?.set;
+  if (getValue === undefined || setValue === undefined) {
+    throw new Error('jsdom has no textarea value accessor to wrap.');
+  }
+  const text = (): string => String(getValue.call(output));
+  const scrollHeight = (): number =>
+    Math.max(BOX_PX, Math.ceil(text().length / CHARS_PER_LINE) * LINE_PX);
+  let top = 0;
+
+  Object.defineProperty(output, 'clientHeight', { configurable: true, get: () => BOX_PX });
+  Object.defineProperty(output, 'scrollHeight', { configurable: true, get: scrollHeight });
+  Object.defineProperty(output, 'scrollTop', {
+    configurable: true,
+    get: () => top,
+    set: (next: number) => {
+      top = Math.max(0, Math.min(next, scrollHeight() - BOX_PX));
+    },
+  });
+  Object.defineProperty(output, 'value', {
+    configurable: true,
+    get: text,
+    set: (next: string) => {
+      setValue.call(output, next);
+      top = 0;
+    },
+  });
+}
+
+/** How far `box` is scrolled from its bottom, in pixels: 0 when pinned to the bottom. */
+function distanceFromBottom(box: HTMLElement): number {
+  return box.scrollHeight - box.scrollTop - box.clientHeight;
+}
+
 describe('Decode page', () => {
   let clock: FakeClock;
 
@@ -204,6 +254,69 @@ describe('Decode page', () => {
       expect(input.value).toBe(pasted);
       expect(output.value).toBe('');
       expectNoReveal();
+    });
+  });
+
+  describe('scrolling #output during a reveal that overflows it', () => {
+    // 120 characters: 30 lines of the fake layout, six times the box's height.
+    const longMessage = 'Ciao'.repeat(30);
+    const longDna = 'CAATCGGCCGACCGTT'.repeat(30);
+
+    beforeEach(() => {
+      stubOutputLayout(elements().output);
+    });
+
+    /** Runs reveal frames until `#output` shows at least `count` characters. */
+    function revealUntil(count: number): void {
+      while (elements().output.value.length < count) {
+        clock.frame(FRAME_MS);
+      }
+    }
+
+    it('scrolls down by itself, so the newest text stays in view the whole time', () => {
+      const { output } = elements();
+      submit(longDna);
+      expect(distanceFromBottom(output)).toBe(0);
+      while (clock.pending() > 0) {
+        clock.frame(FRAME_MS);
+        expect(distanceFromBottom(output)).toBe(0);
+      }
+      expect(output.value).toBe(longMessage);
+      expect(output.scrollHeight).toBeGreaterThan(output.clientHeight);
+      expect(output.scrollTop).toBe(output.scrollHeight - output.clientHeight);
+    });
+
+    it('stays where the reader scrolled up to until the reveal ends', () => {
+      const { output } = elements();
+      submit(longDna);
+      revealUntil(longMessage.length / 2);
+      expect(distanceFromBottom(output)).toBe(0);
+
+      // Not 0: the stub resets the position to 0 on every update, so this also checks
+      // that the position is put back afterwards.
+      output.scrollTop = 40;
+      while (clock.pending() > 0) {
+        clock.frame(FRAME_MS);
+        expect(output.scrollTop).toBe(40);
+      }
+      expect(output.value).toBe(longMessage);
+      expect(distanceFromBottom(output)).toBeGreaterThan(0);
+    });
+
+    it('follows again once the reader scrolls back to the bottom', () => {
+      const { output } = elements();
+      submit(longDna);
+      revealUntil(longMessage.length / 4);
+      output.scrollTop = 0;
+      revealUntil(longMessage.length / 2);
+      expect(output.scrollTop).toBe(0);
+
+      output.scrollTop = output.scrollHeight;
+      while (clock.pending() > 0) {
+        clock.frame(FRAME_MS);
+        expect(distanceFromBottom(output)).toBe(0);
+      }
+      expect(output.value).toBe(longMessage);
     });
   });
 

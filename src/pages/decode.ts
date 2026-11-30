@@ -2,6 +2,7 @@ import { decode } from '../codec/codec';
 import { extractDna } from '../codec/extract';
 import { hideDecodeAnimation, showDecodeAnimation } from '../ui/decode-animation';
 import { getById } from '../ui/dom';
+import { updateFollowing } from '../ui/follow-scroll';
 import { decodeErrorMessage } from '../ui/messages';
 import { startReveal, type RevealTiming } from '../ui/reveal';
 
@@ -14,7 +15,8 @@ export type DecodePageOptions = RevealTiming;
 /**
  * Wires the Decode page: pressing `#action` checks `#input` and, if it is valid, types the
  * decoded message into `#output` one character at a time, or shows why it can't in `#error`.
- * Throws straight away if any of those elements is missing.
+ * `#output` scrolls along with the text unless the reader has scrolled up (see
+ * `updateFollowing`). Throws straight away if any of those elements is missing.
  *
  * While the reveal runs, `#action` is disabled, `#output` has `aria-busy="true"` and the
  * decode animation shows in `#middle`; all three are reverted when the last character
@@ -51,8 +53,12 @@ export function mountDecodePage(doc: Document, options: DecodePageOptions = {}):
       text: result.text,
       now: options.now,
       schedule: options.schedule,
+      // Keeps the newest characters in view unless the reader has scrolled up. The box was
+      // just cleared, so every reveal starts at the bottom, following.
       onUpdate: (shown) => {
-        output.value = shown;
+        updateFollowing(output, () => {
+          output.value = shown;
+        });
       },
       onDone: () => {
         action.disabled = false;

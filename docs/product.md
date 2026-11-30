@@ -37,6 +37,11 @@ is read-only. The action button is large and sits on its own row below both boxe
 centered on the page (decided 2026-11-30). On narrow screens (phones) everything stacks in
 this order: input box, button (centered), middle area, output box.
 
+Both boxes on both pages always show a pixel-style scrollbar, even before anyone scrolls,
+so it is obvious when a long text doesn't fit (added 2026-11-30). Some browsers don't let
+a page restyle or pin their scrollbar, notably iOS Safari and Firefox on macOS. There the
+browser's own scrollbar is used.
+
 **Encoding.** The user types or pastes a message into the left box, for example
 `Ciao è bello`, and presses **Encode**. The DNA appears in the right box straight away, with
 no animation, as one continuous uppercase string. If the message contains characters that
@@ -56,7 +61,11 @@ error appears and nothing animates. If it's valid:
 1. The output box clears and the **Decode** button is disabled.
 2. An animation appears in the middle area between the two boxes. For now this is a
    pixel-style placeholder spinner; it will later be replaced by a gif that Matteo provides.
-3. The decoded message is typed into the output box one character at a time.
+3. The decoded message is typed into the output box one character at a time. When the
+   text grows past the bottom of the box, the box scrolls down by itself so the newest
+   characters stay in view (added 2026-11-30). If the reader scrolls up during the
+   reveal, the box stops following and stays where they put it. Once they scroll back to
+   the bottom, it follows again.
 4. When the last character appears, the animation disappears and the button is re-enabled.
 
 The pacing is slow enough to read along. Messages reveal at a steady rate per character.

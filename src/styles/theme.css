@@ -154,6 +154,12 @@ nav a:focus-visible {
   font-family: var(--font-readable);
   font-size: max(16px, var(--readable-text));
   line-height: 1.2;
+  /*
+   * Always show the scrollbar (styled below), so a text too long for its box is never
+   * missed. `scroll`, not `auto`: the track is there from the start, so the text doesn't
+   * rewrap mid-reveal when the box starts to overflow.
+   */
+  overflow-y: scroll;
 }
 
 .pane textarea::placeholder {
@@ -164,6 +170,58 @@ nav a:focus-visible {
 /* The result box is tinted, so it reads as output rather than somewhere to type. */
 .pane textarea[readonly] {
   background-color: var(--baby-blue);
+}
+
+/*
+ * ---- Scrollbars on the text areas (WP-020) ----
+ * Chrome, Edge and Safari: a 16px (4 grid pixels) lavender channel along the right edge,
+ * split from the text by an ink line, with a pink thumb capped in ink and bevelled like
+ * the buttons (light column left, shade column right). Giving the scrollbar a width is
+ * what turns off macOS overlay scrollbars, which hide until you scroll.
+ *
+ * Firefox gets plain colours instead, in the @supports block below. They must stay inside
+ * it: since Chrome 121, an element with `scrollbar-color` or `scrollbar-width` (and
+ * `scrollbar-color` is inherited) ignores its ::-webkit-scrollbar rules.
+ * iOS Safari and Firefox with macOS overlay scrollbars can't be forced to show one.
+ */
+.pane textarea::-webkit-scrollbar {
+  width: calc(var(--px) * 4);
+}
+
+/* The track and the corner under it (by the resize handle) share the look. */
+.pane textarea::-webkit-scrollbar-track,
+.pane textarea::-webkit-scrollbar-corner {
+  background-color: var(--lavender);
+  box-shadow: inset var(--px) 0 0 0 var(--ink);
+}
+
+.pane textarea::-webkit-scrollbar-thumb {
+  /* A transparent left border lets the track's ink line show past the thumb. */
+  border-left: var(--px) solid transparent;
+  background-color: var(--pink);
+  background-clip: padding-box;
+  /* Ink caps top and bottom, then the bevel. The shade is --ink at 15%, as on buttons. */
+  box-shadow:
+    inset 0 var(--px) 0 0 var(--ink),
+    inset 0 calc(-1 * var(--px)) 0 0 var(--ink),
+    inset var(--px) 0 0 0 rgb(255 255 255 / 0.65),
+    inset calc(-1 * var(--px)) 0 0 0 rgb(45 36 64 / 0.15);
+}
+
+.pane textarea::-webkit-scrollbar-thumb:hover,
+.pane textarea::-webkit-scrollbar-thumb:active {
+  background-color: var(--butter);
+}
+
+/* No arrow buttons at the ends. */
+.pane textarea::-webkit-scrollbar-button {
+  display: none;
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  .pane textarea {
+    scrollbar-color: var(--pink-deep) var(--lavender);
+  }
 }
 
 /* ---- Buttons ---- */
