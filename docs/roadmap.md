@@ -49,7 +49,7 @@ and on real phones. After this phase the link is ready to share.
 
 | ID | Package | Status | Depends on |
 |---|---|---|---|
-| WP-010 | Launch check on the live site (`WP-010-launch-check.md`) | todo | WP-002, WP-009 |
+| WP-010 | Launch check on the live site (`WP-010-launch-check.md`) | done | WP-002, WP-009 |
 
 ## Phase 5 — Nice to have
 

@@ -5,72 +5,52 @@
 
 ## Current state
 
-- Phase: 3 — Look and feel is done. Phase 4 (Launch) is next. Phases 1–3 are done.
+- Phase: 4 — Launch is done, and v1 is live. Phase 5 (nice-to-haves, all optional) is next.
 - In progress: none.
-- Done: WP-001 to WP-009. The site is live at https://matteobarbieri.github.io/dna-decoder/
-  and redeploys on every push to `main`. WP-003 to WP-009 are committed on
-  `feat/wp-001-skeleton` and pushed (2026-11-29). They are in draft PR #1 to `main`
-  (https://github.com/matteobarbieri/dna-decoder/pull/1). Until it is merged, the live site
-  stays at WP-002 (skeleton only).
-- Next up: WP-010 Launch check on the live site (`docs/packages/WP-010-launch-check.md`).
-  It checks the live site, so PR #1 must be merged first. Marking it ready and merging is a
-  user step. The manual browser checks from WP-007, WP-008 and WP-009 passed (user,
-  2026-11-29), so nothing else is blocking the merge.
+- Done: WP-001 to WP-010. The live site https://matteobarbieri.github.io/dna-decoder/
+  serves the full app. It redeploys on every push to `main`.
+- **Not pushed:** WP-010's changes (README.md, a meta description on each page, docs) are
+  committed on the local branch `chore/wp-010-launch-check`. To get the README and meta
+  tags live, the user pushes it, opens a PR to `main` and merges it.
+- Next up: WP-011 Copy button under the output box. WP-011 to WP-014 are independent, so
+  any of them can be skipped or reordered. Before starting one, re-check it against the
+  code as it actually landed.
 - Decided 2026-11-29: keyboard focus dropping to `<body>` when Decode is disabled is left
-  for a later polish package (see roadmap → Deferred). WP-009 left it alone.
+  for a later polish package (see roadmap → Deferred).
 - Commands: `npm ci` · `npm run dev` · `npm test` · `npm run typecheck` · `npm run build`
   · `npm run preview` (Node 22).
 
 ---
 
-## 2026-11-29 — Manual checks for WP-007 to WP-009 — passed
+## Phase 4 — Launch — done (2026-11-30)
 
-The user ran all 10 manual browser checks from WP-007, WP-008 and WP-009 on `npm run dev`
-in a desktop browser, using devtools sizes (1280×800 and 375×667). All passed. The results
-are in each package's Completion notes. Real phones, Safari and Firefox are left to WP-010.
+WP-010 added `README.md` and a one-sentence meta description on each page. The final titles
+were already in place. Tests (144), typecheck and both builds pass, and the live JS/CSS is
+byte-identical to a local base-path build. Two separate agent runs in headless Chrome
+passed desktop checks 1–7 on the live URL. The user then tested the live site and signed
+off ("I tested it enough, I'd say it works"), without per-item results or device names. So
+real-phone coverage rests on that sign-off, and the WP-010 checklist stays blank.
 
-## 2026-11-29 — WP-009 Middle area: placeholder spinner and gif slot — done
-
-A placeholder spinner, `src/assets/decode-animation.svg`: a ring of pixel squares animated
-inside the SVG, with the palette hex values hard-coded. `src/ui/decode-animation.ts` holds
-the only reference to the asset. It shows the spinner in `#middle` when a reveal starts and
-removes it in `onDone`. The idle arrow is CSS only (`#middle:empty::before` in `theme.css`)
-and shows at desktop widths only.
-
-Acceptance:
-- `npm test` (144 passed), typecheck, build and the one-reference grep (prints `1`) pass.
-  The new assertions catch breakage: removing the show call fails 2 tests and removing the
-  hide call fails 3. The reviewer re-ran all of these.
-- The gif-swap rehearsal passed and left no trace. The reviewer confirmed byte-identical
-  files and an unchanged `git status`. The 43-byte gif is inlined as a data URL. With
-  `--assetsInlineLimit 0`, it lands in `dist/assets/` under the base path.
-- The two manual checks have **not yet been run by a human**. Both agents ran them in
-  headless Chrome (1280px and 375px, on the dev server and on a base-path preview build),
-  and every criterion held. Not checked: Safari, Firefox, real phones.
-
-Deviations:
-- The "Decoding…" alt text is a constant in `decode-animation.ts`, not in `messages.ts`.
-  This exception is recorded in `docs/architecture.md`.
-- `showDecodeAnimation` does nothing if the spinner is already showing.
-- `docs/architecture.md` gained more than the gif-swap fix: the show/hide API, notes on the
-  SVG and on inlining, and an "Idle arrow" bullet. The reviewer found it accurate.
-
-FOR-NEXT notes are in WP-009's Completion notes. In short:
-- `#middle` must stay exactly `<div id="middle"></div>`, with no whitespace inside, in both
-  HTML files. Otherwise the idle arrow never shows.
-- Comments inside the SVG must never contain `--`, or the image fails to load.
-
-Next: WP-010.
+Carried forward:
+- `/favicon.ico` returns a 404 at the domain root. It's harmless, and a favicon was out of
+  scope for v1.
 
 ## Phase 3 — Look and feel — done (2026-11-29)
 
 Three packages: a responsive layout (WP-007: three columns from 720px, stacked below), a
-pixel-art pastel theme with self-hosted Press Start 2P and VT323 fonts (WP-008), and the
-spinner slot (WP-009). All were reviewer-verified, and `npm test` passes (144 tests). The
-user ran the manual checks for all three on 2026-11-29 (desktop browser, devtools sizes),
-and all passed. Details, deviations and FOR-NEXT notes are in each package's Completion notes.
+pixel-art pastel theme with self-hosted Press Start 2P and VT323 fonts (WP-008), and a
+placeholder pixel spinner in a gif-ready `#middle` slot (WP-009). All were
+reviewer-verified. The user ran the manual checks for all three on 2026-11-29 (desktop
+browser, devtools sizes), and all passed. Details, deviations and FOR-NEXT notes are in
+each package's Completion notes.
 
 Carried forward:
+- `#middle` must stay exactly `<div id="middle"></div>`, with no whitespace inside, in both
+  HTML files. Otherwise the idle arrow (`#middle:empty::before`, desktop only) never shows.
+- Comments inside the spinner SVG must never contain `--`, or the image fails to load.
+- `src/ui/decode-animation.ts` holds the only reference to the spinner asset. Its
+  "Decoding…" alt text is a constant there, not in `messages.ts`. This exception is
+  recorded in architecture.md.
 - Safari before 16.4 ignores the minified `(width>=720px)` query, so it shows the stacked
   layout on desktop. That layout still works.
 - VT323 lacks ‡ and ‰. Those two fall back to the system monospace font.
@@ -89,9 +69,9 @@ manual `npm run dev` check. Details, deviations and FOR-NEXT notes are in each p
 Completion notes.
 
 Carried forward:
-- **WP-007/WP-008:** adding any wrapper inside a pane (e.g. a button row around `#action`)
-  means updating `SHARED_ID_PLACES` in `site.test.ts`.
-- **WP-009:** show and hide the spinner in `mountDecodePage`, next to where the button is
+- Adding any wrapper inside a pane (e.g. a button row around `#action`) means updating
+  `SHARED_ID_PLACES` in `site.test.ts`.
+- The spinner is shown and hidden in `mountDecodePage`, next to where the button is
   disabled and `aria-busy` is set, and inside `onDone`. In tests, use
   `mountDecodePage(document, { now, schedule })` with `createFakeClock()` from
   `src/test/fake-clock.ts`, then `clock.runToEnd()`.
@@ -100,7 +80,8 @@ Carried forward:
   path. Also worth adding there: a test that the last `onUpdate` is the full text when
   `onDone` fires (the code does this today, but no test pins the order).
 - In real time a reveal ends on the first frame at or after its target, so it can run one
-  frame long (about 5012 ms for 500 characters). Fake-clock tests can't show this.
+  frame long (about 5030 ms for 500 characters on the live site). Fake-clock tests can't
+  show this.
 
 ## Phase 1 — Foundations — done (2026-11-29)
 
@@ -113,6 +94,11 @@ over-broad grep). When writing later checks, expect that kind of mistake.
 
 ## Open questions
 
+- **Sticky hover on phones (from WP-010, polish):** `theme.css` styles
+  `button:not(:disabled):hover` and `nav a:hover` without an `@media (hover: hover)` guard.
+  In 390px Chrome emulation the Encode button stayed butter yellow after a tap. The user
+  didn't mention it at the WP-010 sign-off. It's cosmetic. Add the guard in a later polish
+  package (a tiny change), or accept it?
 - **Phone layout shift during a decode (from WP-009, polish/product call):** below 720px,
   `#middle` grows from 0 to 128px when the spinner appears. The output box drops about
   128px and jumps back up when the reveal ends. The WP-007 layout works this way by design.
