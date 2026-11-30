@@ -7,7 +7,8 @@
 
 - **Language / runtime:** TypeScript (`strict`), running in the browser. Node ≥ 22.12 for
   tooling (`.nvmrc` pins the major version used locally and in CI).
-- **Build:** Vite, configured as a multi-page app (two HTML entry points, `appType: 'mpa'`).
+- **Build:** Vite, configured as a multi-page app (three HTML inputs: the two pages plus the
+  `decode/` redirect; `appType: 'mpa'`).
   No UI framework: plain DOM APIs.
 - **Tests:** Vitest. The default environment is `node`. DOM tests opt in per file with a
   `// @vitest-environment jsdom` comment (jsdom 31, a devDependency added by WP-004).
@@ -27,8 +28,9 @@
 The target shape. Files appear as their packages land (package in brackets).
 
 ```
-index.html                    Encode page — the site entry, served at <base>          [001]
-decode/index.html             Decode page — served at <base>decode/                   [001]
+index.html                    Decode page — the site entry, served at <base>          [016]
+encode/index.html             Encode page — served at <base>encode/                   [016]
+decode/index.html             redirect to <base> for old links; no script             [016]
 vite.config.ts                MPA inputs, base path from BASE_PATH, Vitest config     [001]
 tsconfig.json                                                                         [001]
 package.json, package-lock.json                                                       [001]
@@ -38,7 +40,7 @@ README.md                     what it is, live URL, commands                    
 src/
   entry-encode.ts             page entry: imports styles, calls mountEncodePage       [001]
   entry-decode.ts             page entry: imports styles, calls mountDecodePage       [001]
-  site.test.ts                static checks on both HTML files (nav, IDs, wrappers)   [001]
+  site.test.ts                static checks on the HTML files (nav, IDs, redirect)    [001]
   codec/                      PURE: no DOM, no user-facing wording
     windows1252.ts            charToByte / byteToChar, SUPPORTED_CHARS (220)          [003]
     codec.ts                  encode() / decode()                                     [003]
@@ -69,59 +71,82 @@ src/
 
 ## Pages and shared markup
 
-Two real HTML pages, so each has its own URL and the site opens on Encode:
+Two real HTML pages, so each has its own URL and the site opens on Decode, plus a redirect
+for the old Decode URL (WP-016):
 
 | Page | Source file | URL |
 |---|---|---|
-| Encode | `index.html` | `<base>` |
-| Decode | `decode/index.html` | `<base>decode/` |
+| Decode | `index.html` | `<base>` |
+| Encode | `encode/index.html` | `<base>encode/` |
+| (redirect) | `decode/index.html` | `<base>decode/` → `<base>` |
 
 Both pages have the **same structure and element IDs**. Source order equals the phone
 stacking order, so the phone layout needs no reordering:
 
 ```
-<header> site name + <nav> (Encode | Decode)
+<header> site name (<nav> Encode | Decode: commented out)
 <main>
-  <h1>
+  (<h1>: commented out)
   <div class="workspace">                       ← the grid (WP-007)
-    <section class="pane pane-input">  label, #input, #action, #error
+    <section class="pane pane-input">  label, #input
+    <div class="actions">              #action, #error   ← own centered row (WP-017)
     <div id="middle">
     <section class="pane pane-output"> label, #output
 ```
 
 | ID | Element | Notes |
 |---|---|---|
-| — | `<nav>` | Two links, Encode and Decode. The current page's link has `aria-current="page"`. |
+| — | `<nav>` | Two links, Encode and Decode. The current page's link has `aria-current="page"`. **Commented out** for now (decided 2026-11-30), with a one-line note above it; its hrefs are kept right, so uncommenting it restores a working nav. The `<h1>` is commented out the same way. The nav CSS in `theme.css` stays. |
 | `input` | `<textarea>` with a `<label>` | Left box. `aria-describedby="error"`. |
-| `action` | `<button type="button">` | Directly under `#input`. Text: "Encode" / "Decode". |
-| `error` | `<p role="alert">` | Under the button. Empty and `hidden` when there is no error. |
+| `action` | `<button type="button">` | In `div.actions`, the row after the input pane (WP-017): centered under both boxes on desktop, between the input box and `#middle` on phones. Text: "Encode" / "Decode". |
+| `error` | `<p role="alert">` | In `div.actions`, directly under the button. Empty and `hidden` when there is no error. |
 | `middle` | `<div>` | Between the panes. The decode animation goes here (Decode page only). |
 | `output` | `<textarea readonly>` with a `<label>` | Right box. |
 
-The `.pane` wrappers are the grid items. Anything added under a box goes **inside** its
-pane, never directly into `.workspace`.
+The grid items are the two `.pane` wrappers, `div.actions` and `#middle`. At 720px and up
+`layout.css` names grid areas (`"input middle output" "actions actions actions"`), so the
+action row spans all three columns; below that, source order is the stacking order.
+Anything added under a box goes **inside** its pane, never directly into `.workspace`.
 
-`src/site.test.ts` asserts that both HTML files contain every shared ID exactly once, in
+`src/site.test.ts` asserts that both page files contain every shared ID exactly once, in
 the source order above, and that each sits in its wrapper (`main > div.workspace >
-section.pane.pane-input` for `#input`, `#action` and `#error`; `main > div.workspace` for
-`#middle`; `… > section.pane.pane-output` for `#output`). It reads the markup with a small
-tag walker, not a real HTML parser. When the shared structure changes, change **both**
-files and the expected paths in that test in the same package. Extras that attach to a box
-(the Copy button and counters in Phase 5) are inserted by a TS helper into the box's
-`.pane` instead, so both pages get them from one place without duplicating markup.
+section.pane.pane-input` for `#input`; `main > div.workspace > div.actions` for `#action`
+and `#error`; `main > div.workspace` for `#middle`; `… > section.pane.pane-output` for
+`#output`), and that each loads its entry as its only module script. It reads the markup
+with a small tag walker, not a real HTML parser, and runs these structural checks on the
+HTML with comments stripped (`stripComments`), so commented-out markup can't satisfy them. It also asserts that
+neither page has a `<nav>` or `<h1>` outside comments, that the raw file has exactly one
+commented-out `<nav>` whose links have exactly the expected hrefs and `aria-current` (one
+marked current), and that no `<a>` in the raw file (commented nav included) has a
+root-absolute href. A separate spec checks `decode/index.html`: refresh meta with
+`url=../`, an `<a href="../">`, no module script, no root-absolute href. When the shared
+structure changes, change **both** page files and the expected paths in that test in the
+same package. Extras that attach to a box (the Copy button and counters in Phase 5)
+are inserted by a TS helper into the box's `.pane` instead, so both pages get them from
+one place without duplicating markup.
 
 **Links and asset paths.**
-- Nav links are **relative** so they work under any base path. Encode page: `./` and
-  `decode/`. Decode page: `../` and `./`. Never write root-absolute hrefs such as
-  `/decode/` in markup: they break on a GitHub project page.
+- Nav links (in the commented-out nav) are **relative** so they work under any base path.
+  Decode page (`index.html`): Encode → `encode/`, Decode → `./`. Encode page
+  (`encode/index.html`): Encode → `./`, Decode → `../`. Never write root-absolute hrefs
+  such as `/encode/` in markup: they break on a GitHub project page.
+- **HTML comments must never contain `--`** (same rule as the spinner SVG). Keep the
+  "hidden for now" notes free of double hyphens.
+- **The `decode/` redirect.** `decode/index.html` is a static page with
+  `<meta http-equiv="refresh" content="0; url=../">`, `<meta name="robots" content="noindex">`,
+  a visible `<a href="../">` fallback and **no script**. It is the third Vite input
+  (`'decode-redirect'`), so the build copies it to `dist/decode/index.html` unchanged; Vite
+  doesn't rewrite the refresh URL, which stays relative under any base path. There is no
+  `<link rel="canonical" href="../">`, because Vite rewrites `<link href>` URLs and `../`
+  isn't an asset.
 - Script references in HTML use Vite's root-absolute form
   (`<script type="module" src="/src/entry-encode.ts">`). Vite rewrites these with the base
   at build time.
 - Stylesheets are **not** linked from HTML. Each `entry-*.ts` does
   `import './styles/index.css'`, and Vite injects the hashed `<link>` into the built pages.
   In dev the CSS arrives via JS, so a brief unstyled flash on load is expected and harmless.
-- `appType: 'mpa'` stops the dev server from silently serving the Encode page for unknown
-  paths.
+- `appType: 'mpa'` stops the dev server from silently serving the Decode page (the root)
+  for unknown paths.
 
 ## Module boundaries
 
@@ -281,6 +306,10 @@ Optional: if the gif is not roughly square or not about 96–128 px, adjust `--a
   layout space, so ringed elements get `margin-block` to clear them; sideways they reach
   4px into the page padding. Adding a new bordered control (e.g. the Copy button) means
   adding it to that selector list, or it is just a `button` and gets the look for free.
+- **The action button (WP-017).** `.actions button` (the Encode / Decode button only) uses
+  `--pixel-text-large` (24px) and padding of `--px` × 5 by `--px` × 8 (20px × 32px; other
+  buttons have 12px × 16px). Lip, bevel and states are the shared button ones. The site
+  name is centered (`.site-name { text-align: center }`).
 - **States.** Focus: `outline: var(--px) solid var(--focus)` with a `--px` offset on
   `:focus-visible`. Buttons: hover → butter; `:active` → shifts down by `--px` and loses
   its lip; `:disabled` → grey, grey edge, flat, sunk by `--px`, `cursor: not-allowed`.
@@ -352,9 +381,9 @@ Optional: if the gif is not roughly square or not about 96–128 px, adjust `--a
   open question first.
 - Testing split: codec and timing logic are unit-tested in the `node` environment. Page
   wiring is tested in jsdom against the real HTML files, loaded by `src/test/load-page.ts`
-  (`loadPage('index.html')` or `loadPage('decode/index.html')`; it strips `<script>`s, so
-  tests call `mount…Page(document)` themselves). Visual and layout checks are manual, and
-  packages mark them `(manual)`.
+  (`loadPage('index.html')` for Decode or `loadPage('encode/index.html')` for Encode; it
+  strips `<script>`s, so tests call `mount…Page(document)` themselves). Visual and layout
+  checks are manual, and packages mark them `(manual)`.
 - In jsdom test files, don't build file paths with `new URL(…, import.meta.url)`: the global
   `URL` there is not Node's and resolves to an `http:` URL that `node:fs` rejects. Use
   `node:path` + `fileURLToPath`, as `load-page.ts` does.
@@ -363,7 +392,7 @@ Optional: if the gif is not roughly square or not about 96–128 px, adjust `--a
 
 | Decision | Choice | Why |
 |---|---|---|
-| Page structure | `index.html` (Encode) at the root, `decode/index.html` | Each page has its own bookmarkable URL. The site opens on Encode. `/decode/` works on Pages with no rewrites. |
+| Page structure | `index.html` (Decode) at the root, `encode/index.html` (Encode), `decode/index.html` (redirect to the root) | Each page has its own bookmarkable URL. The site opens on Decode, with the nav hidden, so Encode is reached only by its URL (product decision, 2026-11-30). Decode used to live at `decode/`, so that URL stays as a static meta-refresh page and links already shared keep working; GitHub Pages has no server-side redirects. Folder URLs work on Pages with no rewrites. |
 | Shared markup | Static HTML duplicated in both pages, guarded by `site.test.ts` | With only two pages, a templating step isn't worth it. Static markup renders before JS runs. |
 | Base path | `BASE_PATH` env var, set by the workflow from the repo name | Works for a project page whatever the repo is called. Dev stays at `/`. |
 | Nav links | Relative hrefs | Work under any base path, in dev, preview and production. |
@@ -382,7 +411,8 @@ Optional: if the gif is not roughly square or not about 96–128 px, adjust `--a
 
 ```bash
 npm install          # install dependencies (CI uses: npm ci)
-npm run dev          # dev server: Encode at http://localhost:5173/, Decode at /decode/
+npm run dev          # dev server: Decode at http://localhost:5173/, Encode at /encode/
+                     # (/decode/ redirects to /)
 npm test             # Vitest, single run
 npm run typecheck    # tsc --noEmit
 npm run build        # typecheck + production build into dist/

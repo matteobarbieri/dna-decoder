@@ -64,7 +64,9 @@ actually landed before starting it.
 | WP-012 | Tap the output to skip the reveal (`WP-012-skip-reveal.md`) | todo | WP-010 |
 | WP-013 | "How it works" panel (`WP-013-how-it-works.md`) | todo | WP-010 |
 | WP-014 | Character and base counters (`WP-014-counters.md`) | todo | WP-010 |
-| WP-015 | Ignore a pasted header above a `====` line (`WP-015-paste-separator.md`) | in-progress | WP-010 |
+| WP-015 | Ignore a pasted header above a `====` line (`WP-015-paste-separator.md`) | done | WP-010 |
+| WP-016 | Decode at the site root, Encode at `encode/` (`WP-016-decode-home.md`) | done | WP-010 |
+| WP-017 | Centered site name, a centered and bigger action button (`WP-017-centered-header-button.md`) | done | WP-016 |
 
 ## Deferred
 

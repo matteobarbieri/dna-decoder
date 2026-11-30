@@ -23,7 +23,7 @@ function encodeText(text: string): void {
 
 describe('Encode page', () => {
   beforeEach(() => {
-    loadPage('index.html');
+    loadPage('encode/index.html');
     mountEncodePage(document);
   });
 

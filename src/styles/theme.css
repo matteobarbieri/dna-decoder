@@ -71,6 +71,7 @@ header {
 .site-name {
   margin: 0 0 calc(var(--px) * 5);
   font-size: var(--pixel-text-large);
+  text-align: center;
   /* One font pixel (24px / 8) down and right: a pixel-art drop shadow. */
   text-shadow: 3px 3px 0 var(--pink-deep);
 }
@@ -163,6 +164,16 @@ button {
   font-size: var(--pixel-text);
   line-height: 1;
   cursor: pointer;
+}
+
+/*
+ * The action button (Encode / Decode) is the page's main control: the large pixel size
+ * (24px, on the font's 8px grid) and more padding (20px x 32px). Lip, bevel and states
+ * come from the rules around it unchanged.
+ */
+.actions button {
+  padding: calc(var(--px) * 5) calc(var(--px) * 8);
+  font-size: var(--pixel-text-large);
 }
 
 button:not(:disabled):hover {

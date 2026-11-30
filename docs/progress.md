@@ -6,12 +6,11 @@
 ## Current state
 
 - Phase: 4 — Launch is done, and v1 is live. Phase 5 (nice-to-haves, all optional) is next.
-- In progress: **WP-015** (ignore a pasted header above a `====` line). This is new scope
-  the user asked for on 2026-11-30. The code is reviewer-verified and committed (not pushed) on
-  the local branch `feat/decode-paste-separator`, which is branched from WP-010's branch. Only
-  the user's manual `npm run dev` paste check is left. When it passes, mark WP-015 `done`
-  in the package file and roadmap.
-- Done: WP-001 to WP-010. The live site https://matteobarbieri.github.io/dna-decoder/
+- In progress: nothing. WP-016 and WP-017 (Decode as the home page, centered title, bigger
+  centered button) are done and committed on the local branch `feat/decode-home-page`. It
+  is stacked on `feat/decode-paste-separator` (WP-015), which sits on
+  `chore/wp-010-launch-check`. None of these are pushed yet.
+- Done: WP-001 to WP-010, and WP-015 to WP-017. The live site https://matteobarbieri.github.io/dna-decoder/
   serves the full app. It redeploys on every push to `main`.
 - **Not pushed:** WP-010's changes (README.md, a meta description on each page, docs) are
   committed on the local branch `chore/wp-010-launch-check`. To get the README and meta
@@ -26,7 +25,28 @@
 
 ---
 
-## 2026-11-30 — WP-015 paste separator — in-progress (awaiting manual check)
+## 2026-11-30 — Decode as home page — WP-016 and WP-017 done
+
+New scope from the user. Decode becomes the home page at the root, and Encode moves to
+`encode/`. The old `decode/` URL redirects to the root. The nav and the page `<h1>` are
+commented out, so Encode is reached by URL only. "DNA Decoder" is centered, and the action
+button gets bigger, on its own centered row below both boxes (between input and output on
+phones). `product.md` is updated to match. Two packages: WP-016 (routing) and WP-017
+(layout).
+
+WP-016 is reviewer-verified (PASS, 176 tests, both builds). Its manual check was batched
+with WP-017's, since WP-017 builds on WP-016's files.
+
+WP-017 is reviewer-verified too (PASS, 176 tests, build). The reviewer also checked the
+built site in headless Chrome at 1280px and 390px: title centered, button 24px and
+centered below both boxes (between input and output on phones), error under it, reveal
+and spinner fine, no sideways scroll. What's left for both: the user's `npm run dev` look.
+The user checked it in `npm run dev` ("checked, it works"), so both are `done`. Cosmetic note:
+a long error on desktop spans the full width with left-aligned wrapped lines.
+
+## 2026-11-30 — WP-015 paste separator — done
+
+The user ran the manual paste check, and it passed.
 
 What changed: on Decode, the new `extractDna()` in `src/codec/extract.ts` drops everything up
 to the last line made only of 4+ `=`. `decode()` itself is untouched. Results: `npm test`

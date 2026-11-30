@@ -23,13 +23,18 @@ must be in plain language.
 
 ## Core experience
 
-The site has two pages, **Encode** and **Decode**. A pixel-style navigation bar at the top
-switches between them. The site opens on Encode.
+The site has two pages, **Encode** and **Decode**. The site opens on Decode, at the site
+root. Encode lives at `encode/`. A pixel-style navigation bar between the two pages exists in
+the markup, but it is hidden (commented out) for now (decided 2026-11-30), so Encode is
+reached only by typing its URL. The old `decode/` URL redirects to the site root, so links
+to it keep working. The site name "DNA Decoder" is centered at the top, and there is no
+visible page heading.
 
 Both pages share the same layout. On desktop there are two large text boxes side by side
-with a gap between them. The left box is the input and has the action button directly below
-it. The right box is the output and is read-only. On narrow screens (phones) the boxes stack
-in this order: input box, button, middle area, output box.
+with a gap between them. The left box is the input and the right box is the output, which
+is read-only. The action button is large and sits on its own row below both boxes,
+centered on the page (decided 2026-11-30). On narrow screens (phones) everything stacks in
+this order: input box, button (centered), middle area, output box.
 
 **Encoding.** The user types or pastes a message into the left box, for example
 `Ciao è bello`, and presses **Encode**. The DNA appears in the right box straight away, with
@@ -109,8 +114,8 @@ CAATCGGCCGACCGTT      ← only this is decoded: "Ciao"
 ## Requirements
 
 Must have:
-- An Encode page and a Decode page with the layout described above, plus navigation
-  between them.
+- An Encode page and a Decode page with the layout described above. Decode is the home
+  page. Navigation between them is hidden for now (see *Core experience*).
 - The encoding rule exactly as specified, with round-trip correctness: decoding the encoder's
   output always returns the original message.
 - Clear, plain-language errors for unsupported characters (encode) and invalid DNA (decode).
@@ -184,8 +189,9 @@ Defaults chosen during kickoff. Correct any that are wrong.
    tuned by eye.
 6. **The animation is visible only while decoding.** Otherwise the middle area is empty, or
    shows a static arrow on desktop.
-7. **Navigation:** the site opens on Encode; each page has its own URL so it can be
-   bookmarked or linked directly.
+7. **Navigation:** the site opens on Decode; each page has its own URL so it can be
+   bookmarked or linked directly (Decode at the root, Encode at `encode/`). The old
+   `decode/` URL redirects to the root. The nav bar is hidden for now (2026-11-30).
 8. **Fonts:** a free pixel font (e.g. from Google Fonts) for headings and buttons, and a
    readable pixel-style or monospace font for the text areas. Both must cover Latin-1
    accented letters.

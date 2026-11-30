@@ -14,7 +14,7 @@ Needs Node 22 (see `.nvmrc`).
 
 ```bash
 npm install          # install dependencies (CI uses: npm ci)
-npm run dev          # dev server: Encode at http://localhost:5173/, Decode at /decode/
+npm run dev          # dev server: Decode at http://localhost:5173/, Encode at /encode/
 npm test             # Vitest, single run
 npm run typecheck    # tsc --noEmit
 npm run build        # typecheck + production build into dist/

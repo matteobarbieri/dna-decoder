@@ -50,7 +50,7 @@ describe('Decode page', () => {
   let clock: FakeClock;
 
   beforeEach(() => {
-    loadPage('decode/index.html');
+    loadPage('index.html');
     clock = createFakeClock();
     mountWithClock(clock);
   });
@@ -219,7 +219,7 @@ describe('Encode page to Decode page round trip', () => {
   const message = 'L’è bello… 5€';
 
   it('decodes the DNA the Encode page produced back to the exact message', () => {
-    loadPage('index.html');
+    loadPage('encode/index.html');
     mountEncodePage(document);
     submit(message);
     const encoded = elements();
@@ -227,7 +227,7 @@ describe('Encode page to Decode page round trip', () => {
     const dna = encoded.output.value;
     expect(dna).toHaveLength(Array.from(message).length * 4);
 
-    loadPage('decode/index.html');
+    loadPage('index.html');
     const clock = createFakeClock();
     mountWithClock(clock);
     submit(dna);

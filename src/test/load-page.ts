@@ -8,7 +8,7 @@ const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 
 /**
  * Replaces the current (jsdom) document's content with an HTML file from the project root,
- * e.g. `loadPage('index.html')` or `loadPage('decode/index.html')`.
+ * e.g. `loadPage('index.html')` (Decode) or `loadPage('encode/index.html')` (Encode).
  *
  * Scripts are removed, never executed: tests call `mount…Page(document)` themselves.
  * Needs a DOM, so only use it in files marked `// @vitest-environment jsdom`.

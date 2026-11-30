@@ -1,6 +1,6 @@
 # WP-015 — Ignore a pasted header above a `====` line
 
-Status: in-progress
+Status: done
 Depends on: WP-010
 Phase: 5
 
@@ -64,7 +64,7 @@ untouched.
   - in both cases `#input` keeps exactly what was pasted.
 - [ ] `npm run typecheck` passes.
 - [ ] `npm run build` passes.
-- [ ] (manual — user, `npm run dev`) Paste the header example from `docs/product.md` into
+- [x] (manual — user, `npm run dev`) Paste the header example from `docs/product.md` into
       Decode and confirm that `Ciao` reveals letter by letter.
 
 ## Out of scope
