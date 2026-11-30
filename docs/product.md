@@ -28,7 +28,8 @@ root. Encode lives at `encode/`. A pixel-style navigation bar between the two pa
 the markup, but it is hidden (commented out) for now (decided 2026-11-30), so Encode is
 reached only by typing its URL. The old `decode/` URL redirects to the site root, so links
 to it keep working. The site name "DNA Decoder" is centered at the top, and there is no
-visible page heading.
+visible page heading. Just below the site name, on both pages, sits a pixel-art lab table.
+It is picked at random from a set of 64 every time the page loads (added 2026-11-30).
 
 Both pages share the same layout. On desktop there are two large text boxes side by side
 with a gap between them. The left box is the input and the right box is the output, which
@@ -58,10 +59,10 @@ error appears and nothing animates. If it's valid:
 3. The decoded message is typed into the output box one character at a time.
 4. When the last character appears, the animation disappears and the button is re-enabled.
 
-The pacing feels deliberate but never drags. Short messages reveal at a steady rate per
-character. Long messages speed up so the whole reveal never takes more than a few seconds.
-Very short messages slow down so the reveal always lasts at least 1 second, long enough to
-see the animation.
+The pacing is slow enough to read along. Messages reveal at a steady rate per character.
+Long messages speed up so the whole reveal never takes more than 30 seconds. Very short
+messages slow down so the reveal always lasts at least 1 second, long enough to see the
+animation.
 
 ## The encoding rule
 
@@ -126,7 +127,7 @@ Must have:
   file (plus at most a one-line change).
 - A pixel-art look: pixel font for headings, labels and buttons; chunky stepped borders;
   light pastel palette. The text areas use a readable font that renders every accented
-  character correctly.
+  character correctly. A random pixel-art lab table sits under the site name.
 - Responsive layout that works on desktop and on phone browsers (iOS Safari, Android Chrome).
 - Deployed as a static site at a public URL that can be shared by link.
 
@@ -184,9 +185,10 @@ Defaults chosen during kickoff. Correct any that are wrong.
    replaced with `?` or dropped.
 4. **Newline and tab are supported**, so multi-line messages work. Other control characters
    are not.
-5. **Decode pacing** is about 50 ms per character, with the whole reveal lasting at least
-   1 second (confirmed 2026-11-29) and capped at about 5 seconds. Final values will be
-   tuned by eye.
+5. **Decode pacing** is 100 ms per character, with the whole reveal lasting at least
+   1 second (confirmed 2026-11-29) and capped at 30 seconds. On 2026-11-30 the user found
+   the original 50 ms per character too fast: the rate was halved and the cap raised from
+   5 s to 30 s.
 6. **The animation is visible only while decoding.** Otherwise the middle area is empty, or
    shows a static arrow on desktop.
 7. **Navigation:** the site opens on Decode; each page has its own URL so it can be

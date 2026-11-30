@@ -23,11 +23,32 @@ function record(clock: FakeClock, text: string) {
   return { updates, done, handle };
 }
 
+/** `length` ASCII letters, A to Z and round again. */
+function letters(length: number): string {
+  return Array.from({ length }, (_, i) => String.fromCharCode(0x41 + (i % 26))).join('');
+}
+
+/**
+ * Checks that every update is a growing prefix of `text`. Returns the last one shown and the
+ * most characters any single update added.
+ */
+function revealedInOrder(text: string, updates: ReadonlyArray<{ shown: string }>) {
+  let last = '';
+  let biggestStep = 0;
+  for (const { shown } of updates) {
+    expect(text.startsWith(shown)).toBe(true);
+    expect(shown.length).toBeGreaterThanOrEqual(last.length);
+    biggestStep = Math.max(biggestStep, shown.length - last.length);
+    last = shown;
+  }
+  return { last, biggestStep };
+}
+
 describe('constants', () => {
   it('match the spec defaults', () => {
-    expect(CHAR_DELAY_MS).toBe(50);
+    expect(CHAR_DELAY_MS).toBe(100);
     expect(MIN_REVEAL_MS).toBe(1000);
-    expect(MAX_REVEAL_MS).toBe(5000);
+    expect(MAX_REVEAL_MS).toBe(30000);
   });
 });
 
@@ -35,19 +56,19 @@ describe('revealDuration', () => {
   it('never goes below one second for short messages', () => {
     expect(revealDuration(1)).toBe(1000);
     expect(revealDuration(4)).toBe(1000);
-    expect(revealDuration(20)).toBe(1000);
+    expect(revealDuration(10)).toBe(1000);
   });
 
-  it('takes 50 ms per character in between', () => {
-    expect(revealDuration(21)).toBe(1050);
-    expect(revealDuration(60)).toBe(3000);
-    expect(revealDuration(100)).toBe(5000);
+  it('takes 100 ms per character in between', () => {
+    expect(revealDuration(11)).toBe(1100);
+    expect(revealDuration(60)).toBe(6000);
+    expect(revealDuration(300)).toBe(30000);
   });
 
-  it('never goes above five seconds for long messages', () => {
-    expect(revealDuration(101)).toBe(5000);
-    expect(revealDuration(500)).toBeLessThanOrEqual(5000);
-    expect(revealDuration(5000)).toBeLessThanOrEqual(5000);
+  it('never goes above thirty seconds for long messages', () => {
+    expect(revealDuration(301)).toBe(30000);
+    expect(revealDuration(500)).toBeLessThanOrEqual(30000);
+    expect(revealDuration(5000)).toBeLessThanOrEqual(30000);
   });
 
   it('is 0 for an empty message', () => {
@@ -67,9 +88,9 @@ describe('visibleCount', () => {
   });
 
   it('spreads long messages over the capped duration', () => {
-    expect(visibleCount(2500, 500)).toBe(250);
-    expect(visibleCount(4999, 500)).toBe(499);
-    expect(visibleCount(5000, 500)).toBe(500);
+    expect(visibleCount(MAX_REVEAL_MS / 2, 500)).toBe(250);
+    expect(visibleCount(MAX_REVEAL_MS - 1, 500)).toBe(499);
+    expect(visibleCount(MAX_REVEAL_MS, 500)).toBe(500);
   });
 
   it('stays within 0 and the length', () => {
@@ -120,25 +141,15 @@ describe('startReveal', () => {
     expect(done[0]).toBe(1008);
   });
 
-  it('reveals a 500-character message within five seconds, several characters per frame', () => {
-    const text = Array.from({ length: 500 }, (_, i) => String.fromCharCode(0x41 + (i % 26))).join('');
+  it('reveals a 500-character message within the cap, in order', () => {
+    const text = letters(500);
     const clock = createFakeClock();
     const { updates, done } = record(clock, text);
 
     clock.runUntil(MAX_REVEAL_MS, 16);
 
-    let previous = '';
-    let biggestStep = 0;
-    for (const { shown } of updates) {
-      expect(text.startsWith(shown)).toBe(true);
-      expect(shown.length).toBeGreaterThanOrEqual(previous.length);
-      biggestStep = Math.max(biggestStep, shown.length - previous.length);
-      previous = shown;
-    }
-    expect(previous).toBe(text);
+    expect(revealedInOrder(text, updates).last).toBe(text);
     expect(done).toEqual([MAX_REVEAL_MS]);
-    // Time-based: a 16 ms frame covers more than one 10 ms character slot.
-    expect(biggestStep).toBeGreaterThan(1);
 
     const updateCount = updates.length;
     expect(clock.pending()).toBe(0);
@@ -147,17 +158,32 @@ describe('startReveal', () => {
     expect(done).toHaveLength(1);
   });
 
+  it('shows several characters per frame when a message is long enough', () => {
+    // Capped at MAX_REVEAL_MS, each character gets a 10 ms slot: shorter than a 16 ms frame.
+    const text = letters(MAX_REVEAL_MS / 10);
+    const clock = createFakeClock();
+    const { updates, done } = record(clock, text);
+
+    clock.runUntil(MAX_REVEAL_MS, 16);
+
+    const { last, biggestStep } = revealedInOrder(text, updates);
+    expect(last).toBe(text);
+    expect(done).toEqual([MAX_REVEAL_MS]);
+    // Time-based: a 16 ms frame covers more than one 10 ms character slot.
+    expect(biggestStep).toBeGreaterThan(1);
+  });
+
   it('counts by code point, so an emoji is one character and is never split', () => {
     const clock = createFakeClock();
     const { updates } = record(clock, 'a😀b');
     clock.runToEnd(1);
     expect(updates.map((u) => u.shown)).toEqual(['a', 'a😀', 'a😀b']);
 
-    // 21 emoji are 21 characters (1050 ms), not 42 UTF-16 units (2100 ms).
+    // 21 emoji are 21 characters (2100 ms), not 42 UTF-16 units (4200 ms).
     const emojiClock = createFakeClock();
     const emoji = record(emojiClock, '😀'.repeat(21));
     emojiClock.runToEnd(1);
-    expect(emoji.done).toEqual([1050]);
+    expect(emoji.done).toEqual([21 * CHAR_DELAY_MS]);
   });
 
   it('stops on cancel: no more updates and onDone is never called', () => {

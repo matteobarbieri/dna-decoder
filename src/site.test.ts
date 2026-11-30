@@ -114,6 +114,7 @@ type ParsedElement = {
   tag: string;
   id: string | undefined;
   classes: string[];
+  attributes: Map<string, string>;
   /** Open elements enclosing this one, outermost first. */
   ancestors: ParsedElement[];
 };
@@ -140,6 +141,7 @@ function parseElements(html: string): ParsedElement[] {
       tag,
       id: attributes.get('id'),
       classes: (attributes.get('class') ?? '').split(/\s+/).filter((className) => className !== ''),
+      attributes,
       ancestors: [...open],
     };
     elements.push(element);
@@ -250,6 +252,25 @@ describe.each(pages)('$name page ($file)', ({ file, nav, entry }) => {
       }),
     );
     expect(places).toEqual(SHARED_ID_PLACES);
+  });
+
+  it('has one decorative .lab-table in <header>, right after .site-name', () => {
+    const elements = parseElements(live);
+    const tables = elements.filter((element) => element.classes.includes('lab-table'));
+    expect(
+      tables.map((element) => `${placeFrom(element, 'header')} > ${selector(element)}`),
+    ).toEqual(['header > div.lab-table']);
+    const [table] = tables;
+    expect(table?.attributes.get('aria-hidden')).toBe('true');
+    const header = table?.ancestors[table.ancestors.length - 1];
+    const siblings = elements.filter(
+      (element) => element.ancestors[element.ancestors.length - 1] === header,
+    );
+    const position = table === undefined ? -1 : siblings.indexOf(table);
+    expect(siblings.slice(Math.max(position - 1, 0), position + 1).map(selector)).toEqual([
+      'p.site-name',
+      'div.lab-table',
+    ]);
   });
 
   it('loads its entry file as a module script', () => {

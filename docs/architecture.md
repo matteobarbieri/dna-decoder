@@ -38,9 +38,9 @@ package.json, package-lock.json                                                 
 .github/workflows/deploy.yml  test + build + deploy to GitHub Pages                   [002]
 README.md                     what it is, live URL, commands                          [010]
 src/
-  entry-encode.ts             page entry: imports styles, calls mountEncodePage       [001]
-  entry-decode.ts             page entry: imports styles, calls mountDecodePage       [001]
-  site.test.ts                static checks on the HTML files (nav, IDs, redirect)    [001]
+  entry-encode.ts             page entry: styles, mountLabTable, mountEncodePage      [001]
+  entry-decode.ts             page entry: styles, mountLabTable, mountDecodePage      [001]
+  site.test.ts                static checks on the HTML files (IDs, nav, redirect…)   [001]
   codec/                      PURE: no DOM, no user-facing wording
     windows1252.ts            charToByte / byteToChar, SUPPORTED_CHARS (220)          [003]
     codec.ts                  encode() / decode()                                     [003]
@@ -52,6 +52,8 @@ src/
     messages.ts               codec errors -> plain-English sentences                 [004]
     reveal.ts                 letter-by-letter reveal: timing maths + controller      [006]
     decode-animation.ts       the ONLY reference to the animation asset; show/hide    [009]
+    lab-table.ts              pick a random lab table tile and show it in .lab-table  [018]
+    lab-table.test.ts                                                                 [018]
   pages/
     encode.ts                 mountEncodePage(doc): wires the Encode page             [004]
     decode.ts                 mountDecodePage(doc, options?): wires the Decode page   [005]
@@ -67,6 +69,7 @@ src/
     theme.css                 palette, font stacks, pixel borders, button/nav look    [008]
   assets/
     decode-animation.svg      placeholder spinner — the gif swap target               [009]
+    lab-tables.png            lab table sprite sheet: 8×8 grid of 32px tiles          [018]
 ```
 
 ## Pages and shared markup
@@ -84,7 +87,7 @@ Both pages have the **same structure and element IDs**. Source order equals the 
 stacking order, so the phone layout needs no reordering:
 
 ```
-<header> site name (<nav> Encode | Decode: commented out)
+<header> site name, lab table (<nav> Encode | Decode: commented out)
 <main>
   (<h1>: commented out)
   <div class="workspace">                       ← the grid (WP-007)
@@ -96,6 +99,7 @@ stacking order, so the phone layout needs no reordering:
 
 | ID | Element | Notes |
 |---|---|---|
+| — | `div.lab-table` | In `<header>`, directly after `p.site-name`: `<div class="lab-table" aria-hidden="true"></div>`. Decorative, so no text and hidden from screen readers. Empty in the markup; `mountLabTable` picks the tile (WP-018). |
 | — | `<nav>` | Two links, Encode and Decode. The current page's link has `aria-current="page"`. **Commented out** for now (decided 2026-11-30), with a one-line note above it; its hrefs are kept right, so uncommenting it restores a working nav. The `<h1>` is commented out the same way. The nav CSS in `theme.css` stays. |
 | `input` | `<textarea>` with a `<label>` | Left box. `aria-describedby="error"`. |
 | `action` | `<button type="button">` | In `div.actions`, the row after the input pane (WP-017): centered under both boxes on desktop, between the input box and `#middle` on phones. Text: "Encode" / "Decode". |
@@ -112,7 +116,8 @@ Anything added under a box goes **inside** its pane, never directly into `.works
 the source order above, and that each sits in its wrapper (`main > div.workspace >
 section.pane.pane-input` for `#input`; `main > div.workspace > div.actions` for `#action`
 and `#error`; `main > div.workspace` for `#middle`; `… > section.pane.pane-output` for
-`#output`), and that each loads its entry as its only module script. It reads the markup
+`#output`), that each has exactly one `header > div.lab-table` with `aria-hidden="true"`
+directly after `p.site-name`, and that each loads its entry as its only module script. It reads the markup
 with a small tag walker, not a real HTML parser, and runs these structural checks on the
 HTML with comments stripped (`stripComments`), so commented-out markup can't satisfy them. It also asserts that
 neither page has a `<nav>` or `<h1>` outside comments, that the raw file has exactly one
@@ -194,6 +199,13 @@ UI rules:
   codec and messages; nothing else formats text for users.
 - Page modules export a `mount…Page(doc)` function and do not run anything on import;
   the `entry-*.ts` files import the styles and call it. Tests import the page modules.
+- **Lab table (`src/ui/lab-table.ts`, WP-018).** `LAB_TABLE_GRID = 8`, `LAB_TABLE_COUNT =
+  64`. `pickLabTable(random = Math.random)` returns a tile index in 0–63 (clamped, so a
+  `random()` of 1 gives 63). `mountLabTable(doc, random = Math.random)` finds `.lab-table`
+  (does nothing if it is missing), sets `--lab-col` (index % 8) and `--lab-row`
+  (index / 8, floored) with `style.setProperty`, then adds `is-ready`. Both entry scripts
+  call it before mounting their page; the page modules don't know about it. It is a
+  class lookup that tolerates absence, so it doesn't go through `dom.ts`.
 
 ## Data model: the encoding rule
 
@@ -211,12 +223,13 @@ Fixed. See "The encoding rule" in `docs/product.md`. Never change the mapping or
 
 ## Decode reveal
 
-- Lives in `src/ui/reveal.ts`. Constants: `CHAR_DELAY_MS = 50`, `MIN_REVEAL_MS = 1000`,
-  `MAX_REVEAL_MS = 5000`. For a non-empty message, total duration =
+- Lives in `src/ui/reveal.ts`. Constants: `CHAR_DELAY_MS = 100`, `MIN_REVEAL_MS = 1000`,
+  `MAX_REVEAL_MS = 30000`. For a non-empty message, total duration =
   `clamp(length × CHAR_DELAY_MS, MIN_REVEAL_MS, MAX_REVEAL_MS)`, with the characters
-  spread evenly over it (so `Ciao` takes 1 s at 250 ms per character). The minimum keeps
-  the animation visible for short messages. These are the spec's starting values and are
-  tuned by eye. Changing them is a one-line edit.
+  spread evenly over it. So messages of 11 to 300 characters reveal at the full 100 ms
+  pace, and `Ciao` takes 1 s (4 × 100 ms is under the minimum) at 250 ms per character. The
+  minimum keeps the animation visible for short messages. The values are tuned by eye
+  (WP-019 halved the original rate and raised the cap). Changing them is a one-line edit.
 - **Time-based, not tick-based.** Each frame computes how many characters should be
   visible from the elapsed time, so the cap holds for any length. Long messages show
   several characters per frame.
@@ -310,6 +323,17 @@ Optional: if the gif is not roughly square or not about 96–128 px, adjust `--a
   `--pixel-text-large` (24px) and padding of `--px` × 5 by `--px` × 8 (20px × 32px; other
   buttons have 12px × 16px). Lip, bevel and states are the shared button ones. The site
   name is centered (`.site-name { text-align: center }`).
+- **Lab table (WP-018).** `src/assets/lab-tables.png` is an 8 × 8 grid of 32px tiles on a
+  transparent background. The `.lab-table` rule (right after `.site-name` in `theme.css`)
+  shows one tile at 4× (`--lab-tile: 128px`, `background-size` of 8 tiles each way,
+  `image-rendering: pixelated`), chosen through `background-position` from `--lab-col` and
+  `--lab-row` (both default to 0). It is `visibility: hidden` until the script adds
+  `.is-ready`, so the 128px box is reserved from the first paint and nothing shifts, and
+  tile 0 never flashes. `.site-name` has a `--px` × 2 bottom margin so the name and table
+  read as one block; the table has `--px` × 4 below it. The sheet is 45 KB, over Vite's
+  4 KB inline limit, so it is emitted as `dist/assets/lab-tables-<hash>.png` and the built
+  CSS points at it with the base path prepended. The sheet layout lives in two places
+  (the CSS and `lab-table.ts`): change both if the sheet changes.
 - **States.** Focus: `outline: var(--px) solid var(--focus)` with a `--px` offset on
   `:focus-visible`. Buttons: hover → butter; `:active` → shifts down by `--px` and loses
   its lip; `:disabled` → grey, grey edge, flat, sunk by `--px`, `cursor: not-allowed`.

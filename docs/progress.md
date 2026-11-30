@@ -6,24 +6,50 @@
 ## Current state
 
 - Phase: 4 — Launch is done, and v1 is live. Phase 5 (nice-to-haves, all optional) is next.
-- In progress: nothing. WP-016 and WP-017 (Decode as the home page, centered title, bigger
-  centered button) are done and committed on the local branch `feat/decode-home-page`. It
-  is stacked on `feat/decode-paste-separator` (WP-015), which sits on
+- In progress: nothing. WP-018 (random lab table) and WP-019 (slower reveal) are done and
+  committed on the local branch `feat/lab-table-slower-reveal`, which is stacked on
+  `feat/decode-home-page` (WP-016, WP-017) → `feat/decode-paste-separator` (WP-015) →
   `chore/wp-010-launch-check`. None of these are pushed yet.
-- Done: WP-001 to WP-010, and WP-015 to WP-017. The live site https://matteobarbieri.github.io/dna-decoder/
+- Done: WP-001 to WP-010, and WP-015 to WP-019. The live site https://matteobarbieri.github.io/dna-decoder/
   serves the full app. It redeploys on every push to `main`.
 - **Not pushed:** WP-010's changes (README.md, a meta description on each page, docs) are
   committed on the local branch `chore/wp-010-launch-check`. To get the README and meta
   tags live, the user pushes it, opens a PR to `main` and merges it.
 - Next up: WP-011 Copy button under the output box. WP-011 to WP-014 are independent, so
-  any of them can be skipped or reordered. Before starting one, re-check it against the
-  code as it actually landed.
+  any of them can be skipped or reordered. WP-012 (skip the reveal) matters more now that
+  a long reveal can take 30 s. Before starting one, re-check it against the code as it
+  actually landed.
 - Decided 2026-11-29: keyboard focus dropping to `<body>` when Decode is disabled is left
   for a later polish package (see roadmap → Deferred).
 - Commands: `npm ci` · `npm run dev` · `npm test` · `npm run typecheck` · `npm run build`
   · `npm run preview` (Node 22).
 
 ---
+
+## 2026-11-30 — Lab table and slower reveal — WP-018 and WP-019 done
+
+New scope from the user. A random pixel-art lab table now sits under "DNA Decoder" on both
+pages, and the decode reveal is half as fast. `product.md` was updated first. The user chose
+both pages for the table. For the speed, they chose 100 ms per character, the minimum kept
+at 1 s, and the cap raised from 5 s to 30 s.
+
+**WP-018 (lab table):** the user's sheet was moved to `src/assets/lab-tables.png` (8×8
+tiles of 32px). It is shown at 128px, pixelated, as a CSS background. `src/ui/lab-table.ts`
+picks the tile on every load through `--lab-col` and `--lab-row`. The table is hidden with
+`visibility` until a tile is picked, so nothing shifts. The `.site-name` bottom margin went
+from 20px to 8px. Reviewer PASS: 189 tests, typecheck, build, and the base-path build
+(`/dna-decoder/assets/lab-tables-*.png`). In headless Chrome at 1280px and 390px, every one
+of the 64 tiles drew pixel-exact, the table was centered, nothing shifted, and nothing
+scrolled sideways. The shared chunks are now named `lab-table-<hash>.*`, which is cosmetic.
+
+**WP-019 (slower reveal):** `CHAR_DELAY_MS` went from 50 to 100 and `MAX_REVEAL_MS` from
+5000 to 30000. The old test "500 characters in 5 s, several per frame" was split in two,
+because both claims can't hold any more. A mutation run showed the split still catches the
+same bugs. Reviewer PASS: 190 tests, typecheck, build. Real-time runs in headless Chrome:
+`Ciao` took 1011 ms, 40 characters took 4011 ms and 500 characters took 30009 ms. The
+spinner showed throughout each run and was gone at the end.
+
+The user checked both in `npm run dev` ("checked, it works"), so both are `done`.
 
 ## 2026-11-30 — Decode as home page — WP-016 and WP-017 done
 
@@ -126,6 +152,14 @@ over-broad grep). When writing later checks, expect that kind of mistake.
 ---
 
 ## Open questions
+
+- **Lab table sprite fleck (from WP-018, art):** tile 25 (row 3, column 1) has a 3×1 grey
+  fleck on its bottom row. It's the top of the smoke plume from tile 33 below, which crosses
+  the line between the two squares. When tile 25 comes up (1 load in 64), a 12×4px fleck
+  shows at the table's bottom right. Touch up the sheet, skip tile 25, or accept it?
+- **Stale docs sentence (from WP-019, tiny):** `docs/architecture.md` → Decode reveal still
+  says "Long messages show several characters per frame". With the 30 s cap, that is now
+  true only above about 1,900 characters. Fix it in the next docs pass.
 
 - **`====` used as a footer (from WP-015, product call):** if a paste has a `====` line
   *below* the DNA (`CAAT…\n====`), everything above it is dropped. The output stays blank,

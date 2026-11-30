@@ -1,9 +1,9 @@
 /** Time per character for messages that are neither very short nor very long. */
-export const CHAR_DELAY_MS = 50;
+export const CHAR_DELAY_MS = 100;
 /** Shortest reveal: very short messages slow down so the animation stays visible. */
 export const MIN_REVEAL_MS = 1000;
 /** Longest reveal: long messages speed up so the reveal never drags. */
-export const MAX_REVEAL_MS = 5000;
+export const MAX_REVEAL_MS = 30000;
 
 /** Current time in milliseconds. The default is `performance.now()`. */
 export type Clock = () => number;

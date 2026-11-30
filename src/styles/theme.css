@@ -69,11 +69,33 @@ header {
 }
 
 .site-name {
-  margin: 0 0 calc(var(--px) * 5);
+  margin: 0 0 calc(var(--px) * 2); /* close to the lab table below, so they read as one block */
   font-size: var(--pixel-text-large);
   text-align: center;
   /* One font pixel (24px / 8) down and right: a pixel-art drop shadow. */
   text-shadow: 3px 3px 0 var(--pink-deep);
+}
+
+/* ---- Lab table: one random tile from the sprite sheet, under the site name ---- */
+/* The sheet is an 8×8 grid of 32px tiles (mirrored by src/ui/lab-table.ts), shown at 4×.
+   The script sets --lab-col and --lab-row to pick a tile, then adds .is-ready. */
+
+.lab-table {
+  --lab-tile: 128px; /* one 32px tile at 4x */
+  width: var(--lab-tile);
+  height: var(--lab-tile);
+  margin: 0 auto calc(var(--px) * 4);
+  background: url('../assets/lab-tables.png') no-repeat;
+  background-size: calc(var(--lab-tile) * 8) calc(var(--lab-tile) * 8);
+  background-position:
+    calc(var(--lab-col, 0) * var(--lab-tile) * -1)
+    calc(var(--lab-row, 0) * var(--lab-tile) * -1);
+  image-rendering: pixelated;
+  visibility: hidden; /* until the script has picked a tile: no flash of tile 0 */
+}
+
+.lab-table.is-ready {
+  visibility: visible;
 }
 
 h1 {

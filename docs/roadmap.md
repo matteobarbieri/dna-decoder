@@ -67,6 +67,8 @@ actually landed before starting it.
 | WP-015 | Ignore a pasted header above a `====` line (`WP-015-paste-separator.md`) | done | WP-010 |
 | WP-016 | Decode at the site root, Encode at `encode/` (`WP-016-decode-home.md`) | done | WP-010 |
 | WP-017 | Centered site name, a centered and bigger action button (`WP-017-centered-header-button.md`) | done | WP-016 |
+| WP-018 | Random lab table under the site name (`WP-018-random-lab-table.md`) | done | WP-017 |
+| WP-019 | Slower decode reveal: 100 ms per character, 30 s cap (`WP-019-slower-reveal.md`) | done | WP-010 |
 
 ## Deferred
 
