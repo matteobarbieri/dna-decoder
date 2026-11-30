@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>DNA Decoder — Encode</title>
+    <meta name="description" content="Turn a message into a DNA sequence of A, C, G and T that a friend can decode back into words.">
+  </head>
+  <body>
+    <header>
+      <p class="site-name">DNA Decoder</p>
+      <div class="lab-table" aria-hidden="true"></div>
+      <!-- Nav hidden for now (2026-11-30). Uncomment to restore. -->
+      <!--
+      <nav>
+        <a href="./" aria-current="page">Encode</a>
+        <a href="../">Decode</a>
+      </nav>
+      -->
+    </header>
+    <main>
+      <!-- Page heading hidden for now (2026-11-30). Uncomment to restore. -->
+      <!-- <h1>Encode</h1> -->
+      <div class="workspace">
+        <section class="pane pane-input">
+          <label for="input">Your message</label>
+          <textarea id="input" placeholder="Type or paste your message…" aria-describedby="error"></textarea>
+        </section>
+        <div class="actions">
+          <button id="action" type="button">Encode</button>
+          <p id="error" role="alert" hidden></p>
+        </div>
+        <div id="middle"></div>
+        <section class="pane pane-output">
+          <label for="output">DNA</label>
+          <textarea id="output" readonly></textarea>
+        </section>
+      </div>
+    </main>
+    <script type="module" src="/src/entry-encode.ts"></script>
+  </body>
+</html>

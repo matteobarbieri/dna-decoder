@@ -69,10 +69,33 @@ header {
 }
 
 .site-name {
-  margin: 0 0 calc(var(--px) * 5);
+  margin: 0 0 calc(var(--px) * 2); /* close to the lab table below, so they read as one block */
   font-size: var(--pixel-text-large);
+  text-align: center;
   /* One font pixel (24px / 8) down and right: a pixel-art drop shadow. */
   text-shadow: 3px 3px 0 var(--pink-deep);
+}
+
+/* ---- Lab table: one random tile from the sprite sheet, under the site name ---- */
+/* The sheet is an 8×8 grid of 32px tiles (mirrored by src/ui/lab-table.ts), shown at 4×.
+   The script sets --lab-col and --lab-row to pick a tile, then adds .is-ready. */
+
+.lab-table {
+  --lab-tile: 128px; /* one 32px tile at 4x */
+  width: var(--lab-tile);
+  height: var(--lab-tile);
+  margin: 0 auto calc(var(--px) * 4);
+  background: url('../assets/lab-tables.png') no-repeat;
+  background-size: calc(var(--lab-tile) * 8) calc(var(--lab-tile) * 8);
+  background-position:
+    calc(var(--lab-col, 0) * var(--lab-tile) * -1)
+    calc(var(--lab-row, 0) * var(--lab-tile) * -1);
+  image-rendering: pixelated;
+  visibility: hidden; /* until the script has picked a tile: no flash of tile 0 */
+}
+
+.lab-table.is-ready {
+  visibility: visible;
 }
 
 h1 {
@@ -131,6 +154,12 @@ nav a:focus-visible {
   font-family: var(--font-readable);
   font-size: max(16px, var(--readable-text));
   line-height: 1.2;
+  /*
+   * Always show the scrollbar (styled below), so a text too long for its box is never
+   * missed. `scroll`, not `auto`: the track is there from the start, so the text doesn't
+   * rewrap mid-reveal when the box starts to overflow.
+   */
+  overflow-y: scroll;
 }
 
 .pane textarea::placeholder {
@@ -141,6 +170,58 @@ nav a:focus-visible {
 /* The result box is tinted, so it reads as output rather than somewhere to type. */
 .pane textarea[readonly] {
   background-color: var(--baby-blue);
+}
+
+/*
+ * ---- Scrollbars on the text areas (WP-020) ----
+ * Chrome, Edge and Safari: a 16px (4 grid pixels) lavender channel along the right edge,
+ * split from the text by an ink line, with a pink thumb capped in ink and bevelled like
+ * the buttons (light column left, shade column right). Giving the scrollbar a width is
+ * what turns off macOS overlay scrollbars, which hide until you scroll.
+ *
+ * Firefox gets plain colours instead, in the @supports block below. They must stay inside
+ * it: since Chrome 121, an element with `scrollbar-color` or `scrollbar-width` (and
+ * `scrollbar-color` is inherited) ignores its ::-webkit-scrollbar rules.
+ * iOS Safari and Firefox with macOS overlay scrollbars can't be forced to show one.
+ */
+.pane textarea::-webkit-scrollbar {
+  width: calc(var(--px) * 4);
+}
+
+/* The track and the corner under it (by the resize handle) share the look. */
+.pane textarea::-webkit-scrollbar-track,
+.pane textarea::-webkit-scrollbar-corner {
+  background-color: var(--lavender);
+  box-shadow: inset var(--px) 0 0 0 var(--ink);
+}
+
+.pane textarea::-webkit-scrollbar-thumb {
+  /* A transparent left border lets the track's ink line show past the thumb. */
+  border-left: var(--px) solid transparent;
+  background-color: var(--pink);
+  background-clip: padding-box;
+  /* Ink caps top and bottom, then the bevel. The shade is --ink at 15%, as on buttons. */
+  box-shadow:
+    inset 0 var(--px) 0 0 var(--ink),
+    inset 0 calc(-1 * var(--px)) 0 0 var(--ink),
+    inset var(--px) 0 0 0 rgb(255 255 255 / 0.65),
+    inset calc(-1 * var(--px)) 0 0 0 rgb(45 36 64 / 0.15);
+}
+
+.pane textarea::-webkit-scrollbar-thumb:hover,
+.pane textarea::-webkit-scrollbar-thumb:active {
+  background-color: var(--butter);
+}
+
+/* No arrow buttons at the ends. */
+.pane textarea::-webkit-scrollbar-button {
+  display: none;
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  .pane textarea {
+    scrollbar-color: var(--pink-deep) var(--lavender);
+  }
 }
 
 /* ---- Buttons ---- */
@@ -163,6 +244,16 @@ button {
   font-size: var(--pixel-text);
   line-height: 1;
   cursor: pointer;
+}
+
+/*
+ * The action button (Encode / Decode) is the page's main control: the large pixel size
+ * (24px, on the font's 8px grid) and more padding (20px x 32px). Lip, bevel and states
+ * come from the rules around it unchanged.
+ */
+.actions button {
+  padding: calc(var(--px) * 5) calc(var(--px) * 8);
+  font-size: var(--pixel-text-large);
 }
 
 button:not(:disabled):hover {

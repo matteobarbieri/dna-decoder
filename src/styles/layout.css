@@ -2,8 +2,10 @@
  * Workspace layout, shared by both pages. Source order equals the phone order, so the
  * narrow layout is a plain single column and only the wide layout places things.
  *
- *   narrow (< 720px):  input pane (label, #input, #action, #error) / #middle / output pane
+ *   narrow (< 720px):  input pane (label, #input) / .actions (#action, #error)
+ *                      / #middle / output pane
  *   wide  (>= 720px):  input pane | #middle | output pane
+ *                      .actions, centered across all three columns
  */
 
 :root {
@@ -32,9 +34,26 @@
   overflow-wrap: anywhere;
 }
 
-/* The button sits directly under the input at its natural width. */
+/*
+ * A button inside a pane (the Copy button, WP-011) sits at its natural width, flush left.
+ * #action is no longer in a pane, so this doesn't match it: see .actions below.
+ */
 .pane button {
   align-self: flex-start;
+}
+
+/*
+ * The action row: #action, then #error directly under it, both centered. min-width and
+ * overflow-wrap match .pane, so an error echoing a long run of characters still wraps
+ * instead of widening the page.
+ */
+.actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--pane-gap);
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 /* #error never gets a display value here, so its `hidden` attribute keeps hiding it. */
@@ -79,16 +98,36 @@
   image-rendering: pixelated;
 }
 
-/* Wide screens: three columns, with a middle column that never changes width. */
+/*
+ * Wide screens: three columns, with a middle column that never changes width, and the
+ * action row spanning all three under both boxes. Narrow screens need no placement:
+ * source order already gives input, button, middle, output.
+ */
 @media (min-width: 720px) {
   .workspace {
     grid-template-columns: minmax(0, 1fr) var(--middle-width) minmax(0, 1fr);
+    grid-template-areas:
+      "input middle output"
+      "actions actions actions";
     /* Panes keep their own height, so the two text boxes line up at the top. */
     align-items: start;
   }
 
+  .pane-input {
+    grid-area: input;
+  }
+
+  .actions {
+    grid-area: actions;
+  }
+
   #middle {
+    grid-area: middle;
     align-self: stretch;
+  }
+
+  .pane-output {
+    grid-area: output;
   }
 
   .pane textarea {

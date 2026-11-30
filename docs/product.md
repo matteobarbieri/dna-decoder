@@ -23,13 +23,24 @@ must be in plain language.
 
 ## Core experience
 
-The site has two pages, **Encode** and **Decode**. A pixel-style navigation bar at the top
-switches between them. The site opens on Encode.
+The site has two pages, **Encode** and **Decode**. The site opens on Decode, at the site
+root. Encode lives at `encode/`. A pixel-style navigation bar between the two pages exists in
+the markup, but it is hidden (commented out) for now (decided 2026-11-30), so Encode is
+reached only by typing its URL. The old `decode/` URL redirects to the site root, so links
+to it keep working. The site name "DNA Decoder" is centered at the top, and there is no
+visible page heading. Just below the site name, on both pages, sits a pixel-art lab table.
+It is picked at random from a set of 64 every time the page loads (added 2026-11-30).
 
 Both pages share the same layout. On desktop there are two large text boxes side by side
-with a gap between them. The left box is the input and has the action button directly below
-it. The right box is the output and is read-only. On narrow screens (phones) the boxes stack
-in this order: input box, button, middle area, output box.
+with a gap between them. The left box is the input and the right box is the output, which
+is read-only. The action button is large and sits on its own row below both boxes,
+centered on the page (decided 2026-11-30). On narrow screens (phones) everything stacks in
+this order: input box, button (centered), middle area, output box.
+
+Both boxes on both pages always show a pixel-style scrollbar, even before anyone scrolls,
+so it is obvious when a long text doesn't fit (added 2026-11-30). Some browsers don't let
+a page restyle or pin their scrollbar, notably iOS Safari and Firefox on macOS. There the
+browser's own scrollbar is used.
 
 **Encoding.** The user types or pastes a message into the left box, for example
 `Ciao è bello`, and presses **Encode**. The DNA appears in the right box straight away, with
@@ -41,6 +52,8 @@ can't be encoded: 😀"*); decode errors follow the same rule. The user's input 
 untouched so they can fix it.
 
 **Decoding.** The user pastes a DNA sequence into the left box and presses **Decode**. The
+paste may carry other text above the DNA (instructions, a link) as long as a `====` line
+separates the two. Only what follows that line is decoded (see *Decoder tolerance*). The
 input is checked first. If it's invalid (letters other than A/C/G/T, a length that isn't a
 multiple of 4, or a group of 4 that doesn't map to a supported character), a plain-language
 error appears and nothing animates. If it's valid:
@@ -48,13 +61,17 @@ error appears and nothing animates. If it's valid:
 1. The output box clears and the **Decode** button is disabled.
 2. An animation appears in the middle area between the two boxes. For now this is a
    pixel-style placeholder spinner; it will later be replaced by a gif that Matteo provides.
-3. The decoded message is typed into the output box one character at a time.
+3. The decoded message is typed into the output box one character at a time. When the
+   text grows past the bottom of the box, the box scrolls down by itself so the newest
+   characters stay in view (added 2026-11-30). If the reader scrolls up during the
+   reveal, the box stops following and stays where they put it. Once they scroll back to
+   the bottom, it follows again.
 4. When the last character appears, the animation disappears and the button is re-enabled.
 
-The pacing feels deliberate but never drags. Short messages reveal at a steady rate per
-character. Long messages speed up so the whole reveal never takes more than a few seconds.
-Very short messages slow down so the reveal always lasts at least 1 second, long enough to
-see the animation.
+The pacing is slow enough to read along. Messages reveal at a steady rate per character.
+Long messages speed up so the whole reveal never takes more than 30 seconds. Very short
+messages slow down so the reveal always lasts at least 1 second, long enough to see the
+animation.
 
 ## The encoding rule
 
@@ -88,11 +105,27 @@ in both directions.
 **Decoder tolerance:** the decoder ignores whitespace (spaces, line breaks, tabs) and letter
 case, so `caat cggc` decodes the same as `CAATCGGC`.
 
+**Header above a separator** (added 2026-11-30): a message shared from a pastebin can have
+any text above the DNA. A *separator* is a line made only of `=` signs, at least 4 of them,
+with optional spaces or tabs around them. If the input contains separators, the Decode page ignores
+everything up to and including the **last** one. Only the text after it is checked and
+decoded, so errors only ever mention characters below the separator. With no separator, the
+whole input is decoded as before. A `====` in the middle of a line, or a line of only `===`,
+is not a separator. If nothing follows the separator, it behaves like an empty box. The
+Encode page doesn't produce headers or separators.
+
+```
+Some instructions
+http://www.google.com/
+====
+CAATCGGCCGACCGTT      ← only this is decoded: "Ciao"
+```
+
 ## Requirements
 
 Must have:
-- An Encode page and a Decode page with the layout described above, plus navigation
-  between them.
+- An Encode page and a Decode page with the layout described above. Decode is the home
+  page. Navigation between them is hidden for now (see *Core experience*).
 - The encoding rule exactly as specified, with round-trip correctness: decoding the encoder's
   output always returns the original message.
 - Clear, plain-language errors for unsupported characters (encode) and invalid DNA (decode).
@@ -103,7 +136,7 @@ Must have:
   file (plus at most a one-line change).
 - A pixel-art look: pixel font for headings, labels and buttons; chunky stepped borders;
   light pastel palette. The text areas use a readable font that renders every accented
-  character correctly.
+  character correctly. A random pixel-art lab table sits under the site name.
 - Responsive layout that works on desktop and on phone browsers (iOS Safari, Android Chrome).
 - Deployed as a static site at a public URL that can be shared by link.
 
@@ -111,6 +144,8 @@ Nice to have:
 - A **Copy** button under the output box.
 - Click or tap the output box during decoding to skip the animation and show the full
   message.
+- Paste a message with a text header above a `====` line, and only the DNA below it is
+  decoded (see *Header above a separator*).
 - A small "How it works" panel showing the A/C/G/T rule table.
 - A character counter or base counter under each box.
 
@@ -137,6 +172,7 @@ Nice to have:
   `Ciao` letter by letter with the spinner visible, which then disappears.
 - Pasting `L’è bello… 5€` into Encode, then pasting the output into Decode, reproduces it
   exactly.
+- Decoding the header example in *Header above a separator* reveals `Ciao`.
 - Decoding a 500-character message finishes its reveal within the duration cap.
 - The site is usable on a phone (stacked layout, no horizontal scrolling) and on a desktop.
 - Replacing the placeholder with a gif is a one-file swap, documented in architecture.md.
@@ -158,13 +194,15 @@ Defaults chosen during kickoff. Correct any that are wrong.
    replaced with `?` or dropped.
 4. **Newline and tab are supported**, so multi-line messages work. Other control characters
    are not.
-5. **Decode pacing** is about 50 ms per character, with the whole reveal lasting at least
-   1 second (confirmed 2026-11-29) and capped at about 5 seconds. Final values will be
-   tuned by eye.
+5. **Decode pacing** is 100 ms per character, with the whole reveal lasting at least
+   1 second (confirmed 2026-11-29) and capped at 30 seconds. On 2026-11-30 the user found
+   the original 50 ms per character too fast: the rate was halved and the cap raised from
+   5 s to 30 s.
 6. **The animation is visible only while decoding.** Otherwise the middle area is empty, or
    shows a static arrow on desktop.
-7. **Navigation:** the site opens on Encode; each page has its own URL so it can be
-   bookmarked or linked directly.
+7. **Navigation:** the site opens on Decode; each page has its own URL so it can be
+   bookmarked or linked directly (Decode at the root, Encode at `encode/`). The old
+   `decode/` URL redirects to the root. The nav bar is hidden for now (2026-11-30).
 8. **Fonts:** a free pixel font (e.g. from Google Fonts) for headings and buttons, and a
    readable pixel-style or monospace font for the text areas. Both must cover Latin-1
    accented letters.
