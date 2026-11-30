@@ -1,4 +1,5 @@
 import { decode } from '../codec/codec';
+import { extractDna } from '../codec/extract';
 import { hideDecodeAnimation, showDecodeAnimation } from '../ui/decode-animation';
 import { getById } from '../ui/dom';
 import { decodeErrorMessage } from '../ui/messages';
@@ -27,7 +28,7 @@ export function mountDecodePage(doc: Document, options: DecodePageOptions = {}):
   const middle = getById(doc, 'middle', HTMLDivElement);
 
   action.addEventListener('click', () => {
-    const result = decode(input.value);
+    const result = decode(extractDna(input.value));
     // Either way the previous result goes, so it can't be mistaken for this one. Errors
     // never modify #input.
     output.value = '';

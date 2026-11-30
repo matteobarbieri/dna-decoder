@@ -6,7 +6,11 @@
 ## Current state
 
 - Phase: 4 — Launch is done, and v1 is live. Phase 5 (nice-to-haves, all optional) is next.
-- In progress: none.
+- In progress: **WP-015** (ignore a pasted header above a `====` line). This is new scope
+  the user asked for on 2026-11-30. The code is reviewer-verified and committed (not pushed) on
+  the local branch `feat/decode-paste-separator`, which is branched from WP-010's branch. Only
+  the user's manual `npm run dev` paste check is left. When it passes, mark WP-015 `done`
+  in the package file and roadmap.
 - Done: WP-001 to WP-010. The live site https://matteobarbieri.github.io/dna-decoder/
   serves the full app. It redeploys on every push to `main`.
 - **Not pushed:** WP-010's changes (README.md, a meta description on each page, docs) are
@@ -21,6 +25,15 @@
   · `npm run preview` (Node 22).
 
 ---
+
+## 2026-11-30 — WP-015 paste separator — in-progress (awaiting manual check)
+
+What changed: on Decode, the new `extractDna()` in `src/codec/extract.ts` drops everything up
+to the last line made only of 4+ `=`. `decode()` itself is untouched. Results: `npm test`
+168 passed (was 144), typecheck and build pass, and an independent reviewer gave a PASS.
+
+Deviation: `trim()` treats any Unicode whitespace around `====` as padding, including NBSP
+and BOM. That is harmless, and `product.md` now says "spaces or tabs".
 
 ## Phase 4 — Launch — done (2026-11-30)
 
@@ -94,6 +107,10 @@ over-broad grep). When writing later checks, expect that kind of mistake.
 
 ## Open questions
 
+- **`====` used as a footer (from WP-015, product call):** if a paste has a `====` line
+  *below* the DNA (`CAAT…\n====`), everything above it is dropped. The output stays blank,
+  and no error says why. This follows the spec ("nothing after the separator behaves like
+  an empty box"). Show a hint such as "No DNA found after the ==== line", or accept it?
 - **Sticky hover on phones (from WP-010, polish):** `theme.css` styles
   `button:not(:disabled):hover` and `nav a:hover` without an `@media (hover: hover)` guard.
   In 390px Chrome emulation the Encode button stayed butter yellow after a tap. The user

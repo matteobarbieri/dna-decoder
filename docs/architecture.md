@@ -43,6 +43,8 @@ src/
     windows1252.ts            charToByte / byteToChar, SUPPORTED_CHARS (220)          [003]
     codec.ts                  encode() / decode()                                     [003]
     codec.test.ts                                                                     [003]
+    extract.ts                extractDna(): drop a pasted header above the last ====  [015]
+    extract.test.ts                                                                   [015]
   ui/                         DOM-facing helpers shared by both pages
     dom.ts                    typed element lookup that throws if an ID is missing    [004]
     messages.ts               codec errors -> plain-English sentences                 [004]
@@ -155,6 +157,12 @@ Codec rules:
   this order and only the first failure is reported: invalid letters → bad length (the
   `length` reported is the letter count after whitespace removal) → unsupported groups.
 - Empty input is valid: `encode('')` gives `''`; `decode('  \n')` gives `''`.
+
+Header above a separator (`src/codec/extract.ts`): `extractDna(pasted: string): string`
+returns the text after the **last** line that is only 4+ `=` once trimmed (lines split on
+`\r\n`, `\r` or `\n`), or the input unchanged if there is none. Pure, never throws. The
+Decode page calls it on `#input`'s value before `decode`; `#input` itself keeps the whole
+paste. `decode` knows nothing about separators.
 
 UI rules:
 - `src/ui/messages.ts` owns all user-facing wording. Pages own DOM wiring. Pages call

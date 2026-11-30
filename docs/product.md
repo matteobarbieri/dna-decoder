@@ -41,6 +41,8 @@ can't be encoded: 😀"*); decode errors follow the same rule. The user's input 
 untouched so they can fix it.
 
 **Decoding.** The user pastes a DNA sequence into the left box and presses **Decode**. The
+paste may carry other text above the DNA (instructions, a link) as long as a `====` line
+separates the two. Only what follows that line is decoded (see *Decoder tolerance*). The
 input is checked first. If it's invalid (letters other than A/C/G/T, a length that isn't a
 multiple of 4, or a group of 4 that doesn't map to a supported character), a plain-language
 error appears and nothing animates. If it's valid:
@@ -88,6 +90,22 @@ in both directions.
 **Decoder tolerance:** the decoder ignores whitespace (spaces, line breaks, tabs) and letter
 case, so `caat cggc` decodes the same as `CAATCGGC`.
 
+**Header above a separator** (added 2026-11-30): a message shared from a pastebin can have
+any text above the DNA. A *separator* is a line made only of `=` signs, at least 4 of them,
+with optional spaces or tabs around them. If the input contains separators, the Decode page ignores
+everything up to and including the **last** one. Only the text after it is checked and
+decoded, so errors only ever mention characters below the separator. With no separator, the
+whole input is decoded as before. A `====` in the middle of a line, or a line of only `===`,
+is not a separator. If nothing follows the separator, it behaves like an empty box. The
+Encode page doesn't produce headers or separators.
+
+```
+Some instructions
+http://www.google.com/
+====
+CAATCGGCCGACCGTT      ← only this is decoded: "Ciao"
+```
+
 ## Requirements
 
 Must have:
@@ -111,6 +129,8 @@ Nice to have:
 - A **Copy** button under the output box.
 - Click or tap the output box during decoding to skip the animation and show the full
   message.
+- Paste a message with a text header above a `====` line, and only the DNA below it is
+  decoded (see *Header above a separator*).
 - A small "How it works" panel showing the A/C/G/T rule table.
 - A character counter or base counter under each box.
 
@@ -137,6 +157,7 @@ Nice to have:
   `Ciao` letter by letter with the spinner visible, which then disappears.
 - Pasting `L’è bello… 5€` into Encode, then pasting the output into Decode, reproduces it
   exactly.
+- Decoding the header example in *Header above a separator* reveals `Ciao`.
 - Decoding a 500-character message finishes its reveal within the duration cap.
 - The site is usable on a phone (stacked layout, no horizontal scrolling) and on a desktop.
 - Replacing the placeholder with a gif is a one-file swap, documented in architecture.md.

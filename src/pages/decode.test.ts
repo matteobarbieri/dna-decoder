@@ -176,6 +176,37 @@ describe('Decode page', () => {
     expectNoReveal();
   });
 
+  describe('with a header above a ==== separator', () => {
+    const header = 'Some instructions\n\nAn url\n\nhttp://www.google.com/\n====\n';
+
+    it('decodes only the DNA below the separator and keeps the paste in #input', () => {
+      const pasted = `${header}CAATCGGCCGACCGTT`;
+      submit(pasted);
+      clock.runToEnd();
+      const { input, output, error } = elements();
+      expect(output.value).toBe('Ciao');
+      expect(error.hidden).toBe(true);
+      expect(error.textContent).toBe('');
+      expect(input.value).toBe(pasted);
+      expectNoReveal();
+    });
+
+    it('reports errors about the DNA below the separator, not the header', () => {
+      // GATT is 0x8F and ACTG is 0x1E, neither a supported character. The header's own
+      // letters would be an invalid-letters error if it were not ignored.
+      const pasted = `${header}GATTACTG`;
+      submit(pasted);
+      const { input, output, error } = elements();
+      expect(error.hidden).toBe(false);
+      expect(error.textContent).toBe(
+        decodeErrorMessage({ kind: 'unsupported-groups', groups: ['GATT', 'ACTG'] }),
+      );
+      expect(input.value).toBe(pasted);
+      expect(output.value).toBe('');
+      expectNoReveal();
+    });
+  });
+
   it('throws naming the ID when the markup is missing an element', () => {
     getById(document, 'error', HTMLParagraphElement).remove();
     expect(() => mountDecodePage(document)).toThrow('"error"');
