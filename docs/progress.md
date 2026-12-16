@@ -6,16 +6,11 @@
 ## Current state
 
 - Phase: 4 — Launch is done, and v1 is live. Phase 5 (nice-to-haves, all optional) is next.
-- In progress: nothing. WP-020 (always-visible box scrollbars, output follows the reveal)
-  is done and committed on the local branch `feat/box-scrollbars-autoscroll`, which is
-  stacked on `feat/lab-table-slower-reveal` (WP-018, WP-019) → `feat/decode-home-page`
-  (WP-016, WP-017) → `feat/decode-paste-separator` (WP-015) → `chore/wp-010-launch-check`.
-  None of these are pushed yet.
-- Done: WP-001 to WP-010, and WP-015 to WP-020. The live site https://matteobarbieri.github.io/dna-decoder/
-  serves the full app. It redeploys on every push to `main`.
-- **Not pushed:** WP-010's changes (README.md, a meta description on each page, docs) are
-  committed on the local branch `chore/wp-010-launch-check`. To get the README and meta
-  tags live, the user pushes it, opens a PR to `main` and merges it.
+- In progress: nothing.
+- Done: WP-001 to WP-010, and WP-015 to WP-020. All of it is on `main` and live at
+  https://matteobarbieri.github.io/dna-decoder/. WP-010 and WP-015 to WP-020 went in
+  through PR #2 (merge commit `a37002b`, 2026-11-30). The deploy run passed, and the live
+  CSS and JS include WP-020's code. The site redeploys on every push to `main`.
 - Next up: WP-011 Copy button under the output box. WP-011 to WP-014 are independent, so
   any of them can be skipped or reordered. WP-012 (skip the reveal) matters more now that
   a long reveal can take 30 s. Before starting one, re-check it against the code as it
